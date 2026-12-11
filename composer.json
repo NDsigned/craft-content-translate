@@ -1,0 +1,19 @@
+{
+  "name": "local/quick-translate",
+  "description": "Translate Craft fields from another site with one click (working title).",
+  "type": "craft-plugin",
+  "license": "proprietary",
+  "require": {
+    "php": ">=8.2",
+    "craftcms/cms": "^5.9.0"
+  },
+  "autoload": {
+    "psr-4": { "quicktranslate\\": "src/" }
+  },
+  "extra": {
+    "handle": "quick-translate",
+    "name": "Quick Translate",
+    "developer": "TBD",
+    "class": "quicktranslate\\Plugin"
+  }
+}

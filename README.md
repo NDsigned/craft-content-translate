@@ -1,0 +1,45 @@
+# Quick Translate (working title)
+
+Craft CMS 5 plugin: translate entry content from another site with one click, the way Webflow does it.
+Translations fill the fields of the site you are editing as unsaved changes, so you review them and press Save.
+
+Status: proof of concept. Not for production use.
+
+## Requirements
+
+- Craft CMS 5.9 or later, PHP 8.2+
+- A multi-site install with sites in different languages
+- A DeepL API key (free or pro). Without a key, a test translator prefixes text with the target language code.
+
+## What it does
+
+- **Per field:** each translatable field's "…" menu gets "Translate from {site}". Always overwrites that field.
+- **Translate all:** a "Translate from {site}" button in the entry header translates every supported field,
+  including fields inside Matrix blocks (blocks view). Fields whose value already differs from the source are left alone.
+- Supported: entry titles, Plain Text, CKEditor (without nested entries), Matrix in blocks view.
+- Languages come from each site's Language setting and are mapped to DeepL codes (e.g. `en` → `EN-GB`).
+
+## Settings
+
+Settings → Plugins → Quick Translate: one field for the DeepL key. Use an environment variable, e.g. `$DEEPL_API_KEY`.
+
+## Development
+
+The plugin is developed inside a local DDEV Craft site, linked as a Composer path repository:
+
+```bash
+ddev composer config repositories.quick-translate '{"type":"path","url":"plugins/quick-translate","options":{"symlink":true}}'
+ddev composer require local/quick-translate:@dev -w
+ddev craft plugin/install quick-translate
+```
+
+`dev/m261211_000000_seed_sandbox.php` is the content migration that creates the test setup
+(Dutch primary site, English site, a News section with text, CKEditor and Matrix fields, one Dutch entry).
+Copy it into the site's `migrations/` folder and run `ddev craft migrate/up --track=content`.
+It needs `craftcms/ckeditor` installed.
+
+## How it works
+
+`TranslateController` follows Craft's own `elements/copy-values-from-site` action: it loads the element
+(or the user's provisional draft), translates the source-site value, sets it on the element in memory and
+returns the re-rendered field HTML. The element editor swaps the field in and autosaves it as unsaved changes.

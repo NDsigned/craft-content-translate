@@ -1,0 +1,9 @@
+# Release Notes for Quick Translate
+
+## Unreleased
+
+- Field action menu item "Translate from {site}" on translatable Title, Plain Text and CKEditor fields, including fields inside Matrix blocks.
+- "Translate from {site}" button in the element editor header that translates every supported field at once, skipping fields that were already translated.
+- Matrix fields in blocks view are translated recursively.
+- DeepL provider (free and pro keys detected automatically); a test translator is used when no key is set.
+- Translations land in the editor as unsaved changes; nothing is saved until the user saves.

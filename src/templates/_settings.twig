@@ -1,0 +1,10 @@
+{% import '_includes/forms.twig' as forms %}
+
+{{ forms.autosuggestField({
+  label: 'DeepL API key'|t('quick-translate'),
+  instructions: 'Paste your key, or better, an environment variable like `$DEEPL_API_KEY`. Free keys (ending in `:fx`) are detected automatically. Leave empty to use the test translator, which only tags text with the target language.'|t('quick-translate'),
+  id: 'apiKey',
+  name: 'apiKey',
+  value: settings.apiKey,
+  suggestEnvVars: true,
+}) }}
