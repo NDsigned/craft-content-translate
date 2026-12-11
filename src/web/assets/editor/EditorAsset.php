@@ -12,6 +12,7 @@ class EditorAsset extends AssetBundle
         $this->sourcePath = __DIR__ . '/dist';
         $this->depends = [CpAsset::class];
         $this->js = ['editor.js'];
+        $this->css = ['editor.css'];
         parent::init();
     }
 }

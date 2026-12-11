@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Globe button next to each translatable field's label: one click translates that field from the first source site (primary site first).
 - Field action menu item "Translate from {site}" on translatable Title, Plain Text and CKEditor fields, including fields inside Matrix blocks.
 - "Translate from {site}" button in the element editor header that translates every supported field at once, skipping fields that were already translated.
 - Matrix fields in blocks view are translated recursively.

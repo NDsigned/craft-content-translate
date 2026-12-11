@@ -13,7 +13,8 @@ Status: proof of concept. Not for production use.
 
 ## What it does
 
-- **Per field:** each translatable field's "…" menu gets "Translate from {site}". Always overwrites that field.
+- **Per field:** a globe button next to the field label translates it with one click (from the primary site, or the
+  first other site). The field's "…" menu lists "Translate from {site}" for every source site. Always overwrites that field.
 - **Translate all:** a "Translate from {site}" button in the entry header translates every supported field,
   including fields inside Matrix blocks (blocks view). Fields whose value already differs from the source are left alone.
 - Supported: entry titles, Plain Text, CKEditor (without nested entries), Matrix in blocks view.
