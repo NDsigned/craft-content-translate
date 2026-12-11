@@ -12,6 +12,19 @@
     return editor;
   }
 
+  /** Put a new slug (sent after the title was translated) into the editor's slug input. */
+  function applySlug(editor, slug) {
+    if (!slug) {
+      return;
+    }
+    const $input = editor.$container
+      .find(`input[name="${editor.namespaceInputName('slug')}"]`)
+      .first();
+    if ($input.length && $input.val() !== slug) {
+      $input.val(slug).trigger('input').trigger('change');
+    }
+  }
+
   /**
    * Translate one field. $source carries the data attributes of a "Translate from {site}" menu item
    * (element-id, from-site-id, layout-element, namespace).
@@ -38,7 +51,8 @@
           namespace: $source.data('namespace'),
         },
       });
-      const {fieldHtml, headHtml, bodyHtml, message} = response.data;
+      const {fieldHtml, headHtml, bodyHtml, message, slug} = response.data;
+      applySlug(editor, slug);
       const $newField = $(fieldHtml);
       $field.replaceWith($newField);
       await Craft.appendHeadHtml(headHtml);
@@ -168,7 +182,8 @@
           namespace: editor.namespace,
         },
       });
-      const {fields, headHtml, bodyHtml, message, translated} = response.data;
+      const {fields, headHtml, bodyHtml, message, translated, slug} = response.data;
+      applySlug(editor, slug);
       const $replaced = [];
       Object.values(fields || {}).forEach((html) => {
         const $new = $(html);

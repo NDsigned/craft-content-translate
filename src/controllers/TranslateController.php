@@ -33,6 +33,7 @@ class TranslateController extends Controller
             throw new BadRequestHttpException("Invalid layout element UUID: $layoutElementUid");
         }
 
+        $previousTitle = (string)$element->title;
         try {
             $result = $translator->translate($layoutElement, $fromElement, $element);
         } catch (\Throwable $e) {
@@ -48,10 +49,12 @@ class TranslateController extends Controller
             ]));
         }
 
+        $slug = $translator->syncSlug($element, $fromElement, $previousTitle);
         $rendered = $this->renderFields([$layoutElement], $element);
 
         return $this->asSuccess(Craft::t('quick-translate', 'Field translated.'), [
             'fieldHtml' => reset($rendered),
+            'slug' => $slug,
             'headHtml' => $this->getView()->getHeadHtml(),
             'bodyHtml' => $this->getView()->getBodyHtml(),
         ]);
@@ -67,6 +70,7 @@ class TranslateController extends Controller
         $translator = Plugin::getInstance()->fieldTranslator;
         $overwrite = (bool)$this->request->getBodyParam('overwrite', false);
 
+        $previousTitle = (string)$element->title;
         try {
             $jobs = $translator->collectJobs($element, $fromElement);
             $result = $translator->translateMany($jobs, !$overwrite);
@@ -88,6 +92,7 @@ class TranslateController extends Controller
         }
 
         return $this->asSuccess(implode(' ', $parts), [
+            'slug' => $translator->syncSlug($element, $fromElement, $previousTitle),
             'fields' => $this->renderFields($this->roots($result['translated'], $element), $element),
             'headHtml' => $this->getView()->getHeadHtml(),
             'bodyHtml' => $this->getView()->getBodyHtml(),

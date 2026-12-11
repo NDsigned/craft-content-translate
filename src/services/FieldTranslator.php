@@ -14,6 +14,7 @@ use craft\fieldlayoutelements\TitleField;
 use craft\elements\db\EntryQuery;
 use craft\fields\Matrix;
 use craft\fields\PlainText;
+use craft\helpers\ElementHelper;
 use quicktranslate\Plugin;
 use quicktranslate\providers\DeepLProvider;
 use quicktranslate\providers\FakeProvider;
@@ -196,6 +197,38 @@ class FieldTranslator extends Component
         }
 
         return $result;
+    }
+
+    /**
+     * After the title was translated, give the element a slug made from the new title, but only while the slug is
+     * still "automatic": empty, a temporary draft slug, the source site's slug, or the slug of the previous title.
+     * A slug someone wrote by hand is left alone. Returns the new slug, or null when nothing changed.
+     */
+    public function syncSlug(ElementInterface $to, ElementInterface $from, string $previousTitle): ?string
+    {
+        if (!property_exists($to, 'slug') || (string)$to->title === $previousTitle) {
+            return null;
+        }
+        if ($to instanceof Entry && $to->getType()->slugTranslationMethod === Field::TRANSLATION_METHOD_NONE) {
+            return null; // one slug shared by all sites
+        }
+
+        $language = $to->getSite()->language;
+        $current = (string)$to->slug;
+        $automatic = $current === ''
+            || str_starts_with($current, '__temp_')
+            || $current === (string)$from->slug
+            || $current === ElementHelper::generateSlug($previousTitle, null, $language);
+        if (!$automatic) {
+            return null;
+        }
+
+        $slug = ElementHelper::generateSlug((string)$to->title, null, $language);
+        if ($slug === '' || $slug === $current) {
+            return null;
+        }
+        $to->slug = $slug;
+        return $slug;
     }
 
     /**

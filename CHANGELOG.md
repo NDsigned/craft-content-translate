@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Translating the title also updates the slug, as long as the slug is still automatic (empty, the source site's slug, or made from the previous title). Hand-written slugs are kept, and slugs shared by all sites are never touched.
 - Globe button next to each translatable field's label: one click translates that field from the first source site (primary site first).
 - Field action menu item "Translate from {site}" on translatable Title, Plain Text and CKEditor fields, including fields inside Matrix blocks.
 - "Translate from {site}" button in the element editor header that translates every supported field at once, skipping fields that were already translated.
