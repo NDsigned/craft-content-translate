@@ -8,6 +8,7 @@ Initial release.
 - A globe button next to every translatable field's label translates that field in one click.
 - Each field's action menu has "Translate from {site}" for every other site the entry exists in, next to Craft's own "Copy value from site".
 - A "Translate from {site}" button in the entry header translates every supported field at once. With several source sites it becomes a menu.
+- Buttons name the source site's language when the site name doesn't, e.g. "Translate from Café Wu (Dutch)".
 - "Translate all" only fills fields that are empty or still identical to the source, so translations you edited by hand are left alone.
 - Translations land in the editor as unsaved changes. Nothing is saved until you press Save.
 - Translating the title updates the slug while it is still automatic. Hand-written slugs and slugs shared by all sites are never changed.

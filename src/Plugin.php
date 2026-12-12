@@ -20,6 +20,7 @@ use craft\models\Site;
 use ndsigned\contenttranslate\models\Settings;
 use ndsigned\contenttranslate\services\FieldTranslator;
 use ndsigned\contenttranslate\services\Languages;
+use ndsigned\contenttranslate\support\SiteLabel;
 use ndsigned\contenttranslate\web\assets\editor\EditorAsset;
 use yii\base\Event;
 
@@ -128,7 +129,7 @@ class Plugin extends BasePlugin
         foreach ($this->sourceSites($element) as $site) {
             $items[] = [
                 'icon' => 'language',
-                'label' => Craft::t('content-translate', 'Translate from {site}', ['site' => $site->getName()]),
+                'label' => Craft::t('content-translate', 'Translate from {site}', ['site' => self::siteLabel($site)]),
                 'attributes' => [
                     'data' => [
                         'ct-translate' => true,
@@ -142,6 +143,11 @@ class Plugin extends BasePlugin
         }
 
         return $items;
+    }
+
+    private static function siteLabel(Site $site): string
+    {
+        return SiteLabel::format($site->getName(), $site->language, Craft::$app->language);
     }
 
     private function translateAllButton(ElementInterface $element): string
@@ -162,7 +168,7 @@ class Plugin extends BasePlugin
 
         if (count($sources) === 1) {
             $site = $sources[0];
-            return Html::button(Html::encode(Craft::t('content-translate', 'Translate from {site}', ['site' => $site->getName()])), [
+            return Html::button(Html::encode(Craft::t('content-translate', 'Translate from {site}', ['site' => self::siteLabel($site)])), [
                 'type' => 'button',
                 'class' => ['btn', 'ct-translate-all-btn'],
                 'data' => [...$data($site), 'icon' => 'language'],
@@ -171,7 +177,7 @@ class Plugin extends BasePlugin
 
         return Cp::disclosureMenu(array_map(fn(Site $site) => [
             'icon' => 'language',
-            'label' => Craft::t('content-translate', 'From {site}', ['site' => $site->getName()]),
+            'label' => Craft::t('content-translate', 'From {site}', ['site' => self::siteLabel($site)]),
             'attributes' => ['data' => $data($site)],
         ], $sources), [
             'buttonLabel' => Craft::t('content-translate', 'Translate'),
@@ -187,7 +193,7 @@ class Plugin extends BasePlugin
         return array_map(fn(Site $site) => [
             'id' => 'action-ct-translate-all-' . $site->handle,
             'icon' => 'language',
-            'label' => Craft::t('content-translate', 'Translate all from {site}', ['site' => $site->getName()]),
+            'label' => Craft::t('content-translate', 'Translate all from {site}', ['site' => self::siteLabel($site)]),
             'attributes' => ['data' => [
                 'ct-translate-all' => true,
                 'ct-exact' => true,
