@@ -1,6 +1,6 @@
 {
   "name": "ndsigned/craft-content-translate",
-  "description": "Translate Craft CMS content where you write it: a Translate button on every field and a Translate all button for the whole entry, powered by DeepL.",
+  "description": "Translate entry fields in one click, per field or per entry. A Translate button on every field and a Translate all button for the whole entry, powered by DeepL.",
   "type": "craft-plugin",
   "keywords": [
     "craft",
@@ -37,7 +37,7 @@
   "extra": {
     "handle": "content-translate",
     "name": "Content Translate",
-    "description": "Translate fields from another site with one click.",
+    "description": "Translate entry fields in one click, per field or per entry.",
     "developer": "NDsigned",
     "documentationUrl": "https://github.com/ndsigned/craft-content-translate/blob/main/README.md",
     "class": "ndsigned\\contenttranslate\\Plugin"
