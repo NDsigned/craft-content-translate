@@ -1,22 +1,46 @@
 {
-  "name": "local/quick-translate",
-  "description": "Translate Craft fields from another site with one click (working title).",
+  "name": "ndsigned/craft-content-translate",
+  "description": "Translate Craft CMS content where you write it: a Translate button on every field and a Translate all button for the whole entry, powered by DeepL.",
   "type": "craft-plugin",
+  "keywords": [
+    "craft",
+    "cms",
+    "craftcms",
+    "craft-plugin",
+    "translate",
+    "translation",
+    "deepl",
+    "localization",
+    "multisite",
+    "multilingual"
+  ],
   "license": "proprietary",
+  "authors": [
+    {
+      "name": "NDsigned"
+    }
+  ],
+  "support": {
+    "issues": "https://github.com/ndsigned/craft-content-translate/issues",
+    "source": "https://github.com/ndsigned/craft-content-translate",
+    "docs": "https://github.com/ndsigned/craft-content-translate/blob/main/README.md"
+  },
   "require": {
     "php": ">=8.2",
     "craftcms/cms": "^5.9.0"
   },
   "autoload": {
     "psr-4": {
-      "quicktranslate\\": "src/"
+      "ndsigned\\contenttranslate\\": "src/"
     }
   },
   "extra": {
-    "handle": "quick-translate",
-    "name": "Quick Translate",
-    "developer": "TBD",
-    "class": "quicktranslate\\Plugin"
+    "handle": "content-translate",
+    "name": "Content Translate",
+    "description": "Translate fields from another site with one click.",
+    "developer": "NDsigned",
+    "documentationUrl": "https://github.com/ndsigned/craft-content-translate/blob/main/README.md",
+    "class": "ndsigned\\contenttranslate\\Plugin"
   },
   "require-dev": {
     "phpunit/phpunit": "^10.5",
@@ -27,7 +51,7 @@
   },
   "autoload-dev": {
     "psr-4": {
-      "quicktranslate\\tests\\": "tests/"
+      "ndsigned\\contenttranslate\\tests\\": "tests/"
     }
   },
   "minimum-stability": "dev",

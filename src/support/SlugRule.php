@@ -1,6 +1,6 @@
 <?php
 
-namespace quicktranslate\support;
+namespace ndsigned\contenttranslate\support;
 
 /**
  * Decides whether a slug is still "automatic", so it may follow a translated title. No Craft dependencies.

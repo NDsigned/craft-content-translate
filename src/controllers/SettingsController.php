@@ -1,11 +1,11 @@
 <?php
 
-namespace quicktranslate\controllers;
+namespace ndsigned\contenttranslate\controllers;
 
 use Craft;
 use craft\helpers\App;
 use craft\web\Controller;
-use quicktranslate\providers\DeepLProvider;
+use ndsigned\contenttranslate\providers\DeepLProvider;
 use yii\web\Response;
 
 /**
@@ -26,8 +26,8 @@ class SettingsController extends Controller
         $key = trim((string)App::parseEnv($raw));
         if ($key === '' || str_starts_with($key, '$')) {
             return $this->asFailure($raw !== '' && str_starts_with($raw, '$')
-                ? Craft::t('quick-translate', 'The environment variable {name} is not set.', ['name' => $raw])
-                : Craft::t('quick-translate', 'Enter a key first.'));
+                ? Craft::t('content-translate', 'The environment variable {name} is not set.', ['name' => $raw])
+                : Craft::t('content-translate', 'Enter a key first.'));
         }
 
         try {
@@ -39,13 +39,13 @@ class SettingsController extends Controller
         $formatter = Craft::$app->getFormatter();
         $plan = $usage['free'] ? 'DeepL API Free' : 'DeepL API Pro';
         $message = $usage['limit']
-            ? Craft::t('quick-translate', 'Connected to {plan}. {used} of {limit} characters used this month ({pct}%).', [
+            ? Craft::t('content-translate', 'Connected to {plan}. {used} of {limit} characters used this month ({pct}%).', [
                 'plan' => $plan,
                 'used' => $formatter->asInteger($usage['used']),
                 'limit' => $formatter->asInteger($usage['limit']),
                 'pct' => $formatter->asDecimal($usage['used'] / $usage['limit'] * 100, 1),
             ])
-            : Craft::t('quick-translate', 'Connected to {plan}. {used} characters used this month.', [
+            : Craft::t('content-translate', 'Connected to {plan}. {used} characters used this month.', [
                 'plan' => $plan,
                 'used' => $formatter->asInteger($usage['used']),
             ]);

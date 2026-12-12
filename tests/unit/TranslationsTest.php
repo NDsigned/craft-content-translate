@@ -1,6 +1,6 @@
 <?php
 
-namespace quicktranslate\tests\unit;
+namespace ndsigned\contenttranslate\tests\unit;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -23,11 +23,11 @@ class TranslationsTest extends TestCase
             }
             $code = file_get_contents($file->getPathname());
             $str = "'((?:[^'\\\\]|\\\\.)*)'";
-            preg_match_all("/(?:Craft::t\(\s*'quick-translate'\s*,\s*|Msg::t\(\s*|Craft\.t\(\s*'quick-translate'\s*,\s*)$str/", $code, $m);
+            preg_match_all("/(?:Craft::t\(\s*'content-translate'\s*,\s*|Msg::t\(\s*|Craft\.t\(\s*'content-translate'\s*,\s*)$str/", $code, $m);
             array_push($messages, ...$m[1]);
-            preg_match_all("/$str\|t\('quick-translate'\)/", $code, $m);
+            preg_match_all("/$str\|t\('content-translate'\)/", $code, $m);
             array_push($messages, ...$m[1]);
-            if (preg_match("/registerTranslations\('quick-translate',\s*\[(.*?)\]/s", $code, $block)) {
+            if (preg_match("/registerTranslations\('content-translate',\s*\[(.*?)\]/s", $code, $block)) {
                 preg_match_all("/$str/", $block[1], $m);
                 array_push($messages, ...$m[1]);
             }
@@ -51,7 +51,7 @@ class TranslationsTest extends TestCase
     #[DataProvider('languages')]
     public function testEveryMessageIsTranslated(string $language): void
     {
-        $translations = require self::SRC . "/translations/$language/quick-translate.php";
+        $translations = require self::SRC . "/translations/$language/content-translate.php";
         $missing = array_values(array_diff(self::sourceMessages(), array_keys($translations)));
         $this->assertSame([], $missing, "Missing in translations/$language");
     }
@@ -59,7 +59,7 @@ class TranslationsTest extends TestCase
     #[DataProvider('languages')]
     public function testNoStaleTranslations(string $language): void
     {
-        $translations = require self::SRC . "/translations/$language/quick-translate.php";
+        $translations = require self::SRC . "/translations/$language/content-translate.php";
         $stale = array_values(array_diff(array_keys($translations), self::sourceMessages()));
         $this->assertSame([], $stale, "No longer used, remove from translations/$language");
     }
@@ -67,7 +67,7 @@ class TranslationsTest extends TestCase
     #[DataProvider('languages')]
     public function testPlaceholdersMatch(string $language): void
     {
-        $translations = require self::SRC . "/translations/$language/quick-translate.php";
+        $translations = require self::SRC . "/translations/$language/content-translate.php";
         foreach ($translations as $source => $translated) {
             $this->assertSame(self::placeholders($source), self::placeholders($translated), "Placeholders differ in: $source");
             $this->assertStringNotContainsString('—', $translated, "No em-dashes: $source");

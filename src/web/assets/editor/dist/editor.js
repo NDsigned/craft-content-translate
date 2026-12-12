@@ -1,4 +1,4 @@
-/* Quick Translate: per-field translate (globe button + "Translate from {site}" menu items) and "Translate all". */
+/* Content Translate: per-field translate (globe button + "Translate from {site}" menu items) and "Translate all". */
 (function ($) {
   function findEditor($field) {
     let editor = null;
@@ -44,19 +44,19 @@
   }
 
   async function translateField($field, $source) {
-    if ($field.hasClass('qt-loading')) {
+    if ($field.hasClass('ct-loading')) {
       return;
     }
     const editor = findEditor($field);
     if (!editor) {
-      Craft.cp.displayError(Craft.t('quick-translate', 'Could not find the element editor.'));
+      Craft.cp.displayError(Craft.t('content-translate', 'Could not find the element editor.'));
       return;
     }
 
-    $field.addClass('qt-loading');
+    $field.addClass('ct-loading');
     Craft.cp.announce(Craft.t('app', 'Loading'));
     try {
-      const response = await Craft.sendActionRequest('POST', 'quick-translate/translate/field', {
+      const response = await Craft.sendActionRequest('POST', 'content-translate/translate/field', {
         data: {
           elementId: editor.getDraftElementId($source.data('element-id')),
           siteId: editor.settings.siteId,
@@ -74,15 +74,15 @@
       Craft.initUiElements($newField);
       Craft.cp.displaySuccess(message);
     } catch (e) {
-      Craft.cp.displayError(e?.response?.data?.message || Craft.t('quick-translate', 'Translation failed.'));
+      Craft.cp.displayError(e?.response?.data?.message || Craft.t('content-translate', 'Translation failed.'));
     } finally {
-      $field.removeClass('qt-loading');
+      $field.removeClass('ct-loading');
       Craft.cp.announce(Craft.t('app', 'Loading complete'));
     }
   }
 
   // "Translate from {site}" in a field's action menu.
-  Garnish.$bod.on('activate', '[data-qt-translate]', (ev) => {
+  Garnish.$bod.on('activate', '[data-ct-translate]', (ev) => {
     ev.preventDefault();
     const $item = $(ev.currentTarget);
     const menu = $item.closest('.menu').data('disclosureMenu');
@@ -112,19 +112,19 @@
         const $trigger = $(this);
         const $field = $trigger.closest('.field');
         const $heading = $field.children('.heading');
-        if ($heading.children('.qt-globe-wrap').length) {
+        if ($heading.children('.ct-globe-wrap').length) {
           return;
         }
         const menuId = $trigger.attr('aria-controls');
         const menu = menuId ? document.getElementById(menuId) : null;
-        const $item = menu ? $(menu).find('[data-qt-translate]').first() : $();
+        const $item = menu ? $(menu).find('[data-ct-translate]').first() : $();
         if (!$item.length) {
           return;
         }
         const label = $item.text().trim();
         const $btn = $('<button/>', {
           type: 'button',
-          class: 'qt-globe prevent-autofocus',
+          class: 'ct-globe prevent-autofocus',
           'aria-label': label,
           html: GLOBE_SVG,
         }).on('click', (ev) => {
@@ -134,7 +134,7 @@
         });
         // Set attributes explicitly: jQuery would treat a "text" key as content.
         const $wrap = $('<craft-tooltip/>')
-          .addClass('qt-globe-wrap')
+          .addClass('ct-globe-wrap')
           .attr({placement: 'bottom', text: label, delay: '300'})
           .append($btn);
         const $label = $heading.children('label, legend').first();
@@ -178,14 +178,14 @@
     });
     // Items in an element's own action menu must reach that element's editor, never a neighbour's
     // (the same menu also shows on a card in its owner's page, where the card has no editor).
-    return $btn.is('[data-qt-exact]') ? match : (match || first);
+    return $btn.is('[data-ct-exact]') ? match : (match || first);
   }
 
   async function translateAll($btn, $spinnerTarget) {
     let editor = findEditorForButton($btn);
     let elementId = $btn.data('element-id');
     let nestedId = null;
-    if (!editor && $btn.is('[data-qt-exact]')) {
+    if (!editor && $btn.is('[data-ct-exact]')) {
       // A card's own menu on its owner's page: translate just that card, via the owner's editor.
       editor = findEditor($spinnerTarget);
       if (editor) {
@@ -194,7 +194,7 @@
       }
     }
     if (!editor) {
-      Craft.cp.displayError(Craft.t('quick-translate', 'Could not find the element editor.'));
+      Craft.cp.displayError(Craft.t('content-translate', 'Could not find the element editor.'));
       return;
     }
     $spinnerTarget.addClass('loading');
@@ -204,7 +204,7 @@
       if (editor.$container.find('.nested-element-cards').length) {
         await editor.ensureIsDraftOrRevision(false);
       }
-      const response = await Craft.sendActionRequest('POST', 'quick-translate/translate/all', {
+      const response = await Craft.sendActionRequest('POST', 'content-translate/translate/all', {
         data: {
           elementId: editor.getDraftElementId(elementId),
           siteId: editor.settings.siteId,
@@ -233,7 +233,7 @@
       $replaced.forEach(($f) => Craft.initUiElements($f));
       (translated ? Craft.cp.displaySuccess : Craft.cp.displayNotice).call(Craft.cp, message);
     } catch (e) {
-      Craft.cp.displayError(e?.response?.data?.message || Craft.t('quick-translate', 'Translation failed.'));
+      Craft.cp.displayError(e?.response?.data?.message || Craft.t('content-translate', 'Translation failed.'));
     } finally {
       $spinnerTarget.removeClass('loading');
       Craft.cp.announce(Craft.t('app', 'Loading complete'));
@@ -241,7 +241,7 @@
   }
 
   // Single source site: a plain header button.
-  Garnish.$bod.on('click', 'button[data-qt-translate-all]', (ev) => {
+  Garnish.$bod.on('click', 'button[data-ct-translate-all]', (ev) => {
     const $btn = $(ev.currentTarget);
     if ($btn.closest('.menu').length) {
       return; // menu items are handled on "activate" below
@@ -251,7 +251,7 @@
   });
 
   // Several source sites: items in the header "Translate" menu.
-  Garnish.$bod.on('activate', '.menu [data-qt-translate-all]', (ev) => {
+  Garnish.$bod.on('activate', '.menu [data-ct-translate-all]', (ev) => {
     ev.preventDefault();
     const $item = $(ev.currentTarget);
     const menu = $item.closest('.menu').data('disclosureMenu');

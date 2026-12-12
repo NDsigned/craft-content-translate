@@ -1,11 +1,11 @@
-/* Quick Translate: globe button next to field labels. */
-.field > .heading > .qt-globe-wrap {
+/* Content Translate: globe button next to field labels. */
+.field > .heading > .ct-globe-wrap {
   display: inline-flex;
   margin-inline-start: 4px;
   align-self: center;
 }
 
-.qt-globe {
+.ct-globe {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -19,40 +19,40 @@
   cursor: pointer;
 }
 
-.qt-globe:hover,
-.qt-globe:focus-visible {
+.ct-globe:hover,
+.ct-globe:focus-visible {
   background: var(--gray-100, #e4e9ef);
   color: var(--link-color, #2563eb);
 }
 
-.qt-globe:focus-visible {
+.ct-globe:focus-visible {
   outline: 2px solid var(--focus-color, #2563eb);
   outline-offset: 1px;
 }
 
 /* While a field is being translated. */
-.field.qt-loading > .heading .qt-globe {
+.field.ct-loading > .heading .ct-globe {
   pointer-events: none;
   color: var(--link-color, #2563eb);
 }
 
-.field.qt-loading > .heading .qt-globe svg {
-  animation: qt-spin 0.9s linear infinite;
+.field.ct-loading > .heading .ct-globe svg {
+  animation: ct-spin 0.9s linear infinite;
 }
 
-.field.qt-loading > .input {
+.field.ct-loading > .input {
   opacity: 0.6;
   transition: opacity 0.15s;
 }
 
-@keyframes qt-spin {
+@keyframes ct-spin {
   to {
     transform: rotate(360deg);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .field.qt-loading > .heading .qt-globe svg {
+  .field.ct-loading > .heading .ct-globe svg {
     animation: none;
   }
 }

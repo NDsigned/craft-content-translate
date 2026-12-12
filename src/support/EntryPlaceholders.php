@@ -1,6 +1,6 @@
 <?php
 
-namespace quicktranslate\support;
+namespace ndsigned\contenttranslate\support;
 
 /**
  * Stand-ins for CKEditor's <craft-entry> tags while HTML goes through a translator. No Craft dependencies.
@@ -9,7 +9,7 @@ final class EntryPlaceholders
 {
     public static function placeholder(int $i): string
     {
-        return sprintf('<qt-entry i="%d"></qt-entry>', $i);
+        return sprintf('<ct-entry i="%d"></ct-entry>', $i);
     }
 
     public static function entryTag(int $id): string
@@ -24,7 +24,7 @@ final class EntryPlaceholders
      */
     public static function restore(string $html, array $ids): string
     {
-        $html = preg_replace_callback('/<qt-entry\s+i="(\d+)"\s*>\s*<\/qt-entry>/i', function(array $m) use ($ids) {
+        $html = preg_replace_callback('/<ct-entry\s+i="(\d+)"\s*>\s*<\/ct-entry>/i', function(array $m) use ($ids) {
             $id = $ids[(int)$m[1]] ?? null;
             return $id ? self::entryTag($id) : '';
         }, $html);

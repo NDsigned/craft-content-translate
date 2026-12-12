@@ -1,6 +1,6 @@
 <?php
 
-namespace quicktranslate\web\assets\editor;
+namespace ndsigned\contenttranslate\web\assets\editor;
 
 use craft\web\AssetBundle;
 use craft\web\assets\cp\CpAsset;

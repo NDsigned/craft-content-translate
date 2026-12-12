@@ -1,6 +1,6 @@
 <?php
 
-namespace quicktranslate\providers;
+namespace ndsigned\contenttranslate\providers;
 
 /**
  * Used when no API key is set: marks text instead of translating it, so the flow can be tested for free.

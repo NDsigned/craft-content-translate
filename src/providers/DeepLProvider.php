@@ -1,11 +1,11 @@
 <?php
 
-namespace quicktranslate\providers;
+namespace ndsigned\contenttranslate\providers;
 
 use Craft;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\RequestException;
-use quicktranslate\support\Msg;
+use ndsigned\contenttranslate\support\Msg;
 use yii\base\Exception;
 
 class DeepLProvider implements ProviderInterface

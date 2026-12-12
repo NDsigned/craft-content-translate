@@ -1,6 +1,6 @@
 <?php
 
-namespace quicktranslate\tests\integration;
+namespace ndsigned\contenttranslate\tests\integration;
 
 class TranslateFieldsTest extends IntegrationTestCase
 {
@@ -84,7 +84,7 @@ class TranslateFieldsTest extends IntegrationTestCase
 
     public function testLanguageOverrideChangesTarget(): void
     {
-        \quicktranslate\Plugin::getInstance()->getSettings()->languageOverrides = ['en' => 'EN-US'];
+        \ndsigned\contenttranslate\Plugin::getInstance()->getSettings()->languageOverrides = ['en' => 'EN-US'];
         $nl = $this->createNews();
         $en = $this->inSite($nl->id, $this->en);
 

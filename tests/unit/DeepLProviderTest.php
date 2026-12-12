@@ -1,6 +1,6 @@
 <?php
 
-namespace quicktranslate\tests\unit;
+namespace ndsigned\contenttranslate\tests\unit;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
@@ -9,9 +9,9 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use ndsigned\contenttranslate\providers\DeepLProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use quicktranslate\providers\DeepLProvider;
 use yii\base\Exception;
 
 class DeepLProviderTest extends TestCase

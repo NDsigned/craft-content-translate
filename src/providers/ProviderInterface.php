@@ -1,6 +1,6 @@
 <?php
 
-namespace quicktranslate\providers;
+namespace ndsigned\contenttranslate\providers;
 
 interface ProviderInterface
 {

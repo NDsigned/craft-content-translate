@@ -1,6 +1,6 @@
 <?php
 
-namespace quicktranslate\services;
+namespace ndsigned\contenttranslate\services;
 
 use Craft;
 use craft\base\ElementInterface;
@@ -18,13 +18,13 @@ use craft\fields\Matrix;
 use craft\fields\PlainText;
 use craft\helpers\Db;
 use craft\helpers\ElementHelper;
-use quicktranslate\Plugin;
-use quicktranslate\providers\DeepLProvider;
-use quicktranslate\providers\FakeProvider;
-use quicktranslate\providers\ProviderInterface;
-use quicktranslate\support\EntryPlaceholders;
-use quicktranslate\support\Msg;
-use quicktranslate\support\SlugRule;
+use ndsigned\contenttranslate\Plugin;
+use ndsigned\contenttranslate\providers\DeepLProvider;
+use ndsigned\contenttranslate\providers\FakeProvider;
+use ndsigned\contenttranslate\providers\ProviderInterface;
+use ndsigned\contenttranslate\support\EntryPlaceholders;
+use ndsigned\contenttranslate\support\Msg;
+use ndsigned\contenttranslate\support\SlugRule;
 use yii\base\Component;
 use yii\base\Exception;
 

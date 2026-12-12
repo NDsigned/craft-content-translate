@@ -1,6 +1,6 @@
 <?php
 
-namespace quicktranslate\tests\integration;
+namespace ndsigned\contenttranslate\tests\integration;
 
 use Craft;
 use craft\elements\Entry;

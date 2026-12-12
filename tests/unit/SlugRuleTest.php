@@ -1,10 +1,10 @@
 <?php
 
-namespace quicktranslate\tests\unit;
+namespace ndsigned\contenttranslate\tests\unit;
 
+use ndsigned\contenttranslate\support\SlugRule;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use quicktranslate\support\SlugRule;
 
 class SlugRuleTest extends TestCase
 {

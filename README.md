@@ -1,88 +1,91 @@
-# Quick Translate (working title)
+<p align="center"><img src="./src/icon.svg" width="100" height="100" alt="Content Translate icon"></p>
 
-Craft CMS 5 plugin: translate entry content from another site with one click, the way Webflow does it.
-Translations fill the fields of the site you are editing as unsaved changes, so you review them and press Save.
+<h1 align="center">Content Translate for Craft CMS</h1>
 
-Status: proof of concept. Not for production use.
+Translate your content right where you write it. Content Translate adds a **Translate** button to every translatable
+field in the entry editor, and a **Translate all** button for the whole entry. The translation fills in the fields of
+the site you are editing, as unsaved changes, so you read it, tweak it and press Save. No copying and pasting between
+Craft and a translation website.
+
+## Features
+
+- **One click per field.** A globe button next to the field label translates that field from your primary site.
+  The field's action menu offers every other site as a source too.
+- **Translate the whole entry.** One button in the editor header fills every translatable field at once, including
+  fields inside Matrix blocks and cards. Fields you already translated are left alone, so you can safely run it again
+  after adding new content.
+- **Review before you publish.** Nothing is saved until you press Save. Translations show up as Craft's normal unsaved
+  changes, ready to review, edit or discard.
+- **Keeps your formatting.** Headings, bold, links and lists in CKEditor survive translation, and CKEditor's nested
+  entries are translated along with the text around them.
+- **Slugs follow the title.** Translating the title updates the slug too, unless you wrote a slug by hand.
+- **Uses your site languages.** Each site translates into the language set on the site. Override it per site when
+  needed, for example US instead of British English.
+- **Your own DeepL key.** Translations go straight from your server to DeepL, on your own account. DeepL's free API
+  plan includes a monthly character allowance that covers most sites.
+- **Speaks your language.** The plugin's own buttons and messages follow each user's control panel language
+  (English, Dutch, German and French).
+
+## Supported fields
+
+| Field | Per field | Translate all |
+|---|---|---|
+| Entry title | Yes | Yes |
+| Plain Text | Yes | Yes |
+| CKEditor, including nested entries | Yes | Yes |
+| Matrix (blocks view) | Fields inside each block | Yes |
+| Matrix (cards and index view) | In the card's side panel | Yes |
+
+Fields that aren't translated per site (Translation Method "Not translatable") never get a Translate button, because
+changing them would change every site.
 
 ## Requirements
 
-- Craft CMS 5.9 or later, PHP 8.2+
-- A multi-site install with sites in different languages
-- A DeepL API key (free or pro). Without a key, a test translator prefixes text with the target language code.
+- Craft CMS 5.9 or later
+- PHP 8.2 or later
+- Two or more sites with different languages
+- A DeepL API key, free or paid ([get one at deepl.com](https://www.deepl.com/pro-api))
 
-## What it does
+## Installation
 
-- **Per field:** a globe button next to the field label translates it with one click (from the primary site, or the
-  first other site). The field's "…" menu lists "Translate from {site}" for every source site. Always overwrites that field.
-- **Translate all:** a "Translate from {site}" button in the entry header translates every supported field,
-  including fields inside Matrix blocks and Matrix cards. Fields whose value already differs from the source are left alone.
-- Supported: entry titles, Plain Text, CKEditor (including nested entries), Matrix in blocks, cards and index view.
-- CKEditor nested entries: the text around them is translated in one piece; each nested entry is copied into the
-  target site and translated, the same way Craft's own "Copy value from site" copies them. The copies are saved
-  right away but only used once the entry is saved; Craft trashes unused copies on the next save.
-- Matrix cards can't travel with the entry's form, so "Translate all" saves translated cards into the entry's
-  unsaved changes (its provisional draft), the same way Craft does when a card is edited in its side panel. The live
-  cards change only when the entry is saved. Inside a card only the card's own fields are translated, not Matrix
-  fields nested in it.
-- Languages come from each site's Language setting and are mapped to DeepL codes (e.g. `en` → `EN-GB`).
-
-## Settings
-
-Settings → Plugins → Quick Translate: one field for the DeepL key. Use an environment variable, e.g. `$DEEPL_API_KEY`.
-
-## Development
-
-The plugin is developed inside a local DDEV Craft site, linked as a Composer path repository:
+From the Plugin Store in your control panel, search for "Content Translate" and click Install. Or with Composer:
 
 ```bash
-ddev composer config repositories.quick-translate '{"type":"path","url":"plugins/quick-translate","options":{"symlink":true}}'
-ddev composer require local/quick-translate:@dev -w
-ddev craft plugin/install quick-translate
+composer require ndsigned/craft-content-translate
+php craft plugin/install content-translate
 ```
 
-`dev/m261211_000000_seed_sandbox.php` is the content migration that creates the test setup
-(Dutch primary site, English site, a News section with text, CKEditor and Matrix fields, one Dutch entry). `dev/m261211_000001_cards_matrix.php` adds a Matrix field in cards view, and
-`dev/m261212_000000_ckeditor_entries.php` a CKEditor field with a nested entry.
+## Setup
 
-`dev/templates/` holds sandbox front-end templates: `news/_entry.twig` (set as the News section's template) and
-`compare.twig` at `/compare`, which shows every field live per site side by side, flags untranslated values, and
-lists unsaved changes (provisional drafts) still waiting in the control panel.
+1. Add your DeepL key to your `.env` file:
 
-Copy it into the site's `migrations/` folder and run `ddev craft migrate/up --track=content`.
-It needs `craftcms/ckeditor` installed.
+   ```
+   DEEPL_API_KEY=your-key-here
+   ```
 
-## How it works
+2. Go to **Settings → Plugins → Content Translate** and enter `$DEEPL_API_KEY` in the key field. Click **Test key**
+   to check the connection and see this month's usage.
+3. Check the **Languages** table. Each site should show the DeepL language you expect.
 
-`TranslateController` follows Craft's own `elements/copy-values-from-site` action: it loads the element
-(or the user's provisional draft), translates the source-site value, sets it on the element in memory and
-returns the re-rendered field HTML. The element editor swaps the field in and autosaves it as unsaved changes.
+Without a key the plugin uses a test translator that only adds the language code in front of the text, so you can try
+the workflow before signing up with DeepL.
 
-## Translations
+## Using it
 
-The plugin's own labels and messages follow the control panel language of each user. Source strings are English;
-other languages live in `src/translations/<language>/quick-translate.php` (Dutch, German and French so far). The unit suite fails when a
-message is missing from a translation file, is no longer used, or loses a placeholder.
+1. Write your entry in your primary site and save it.
+2. Switch to another site in the editor.
+3. Click the globe next to a field, or **Translate from …** in the header to translate everything.
+4. Review the result and press **Save**.
 
-## Tests
+## Permissions
 
-Unit tests, code style and static analysis run in the plugin folder, with its own dev dependencies:
+Anyone who can edit an entry in a site, and has access to the site they translate from, can translate it. The plugin
+adds no permissions of its own.
 
-```bash
-composer install
-composer test        # unit tests (no Craft install or database needed)
-composer phpstan     # static analysis
-composer check-cs    # code style (composer fix-cs to fix)
-```
+## Support
 
-Integration tests run inside a Craft project that has the plugin installed and the `dev/` seed migrations applied
-(the sandbox). They use the test translator, create their own entries and delete them afterwards. From the project
-root:
+Report bugs and ask questions in [GitHub issues](https://github.com/ndsigned/craft-content-translate/issues).
 
-```bash
-vendor/bin/phpunit -c plugins/quick-translate/tests/integration/phpunit.xml
-```
+---
 
-In DDEV: `ddev exec vendor/bin/phpunit -c plugins/quick-translate/tests/integration/phpunit.xml`.
-GitHub Actions runs all of it on every push (`.github/workflows/ci.yml`), building a fresh Craft project with MySQL
-for the integration tests.
+Content Translate is made by NDsigned. It is a commercial plugin, licensed under the [Craft License](LICENSE.md).

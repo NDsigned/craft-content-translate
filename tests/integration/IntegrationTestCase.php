@@ -1,15 +1,15 @@
 <?php
 
-namespace quicktranslate\tests\integration;
+namespace ndsigned\contenttranslate\tests\integration;
 
 use Craft;
 use craft\base\ElementInterface;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\models\Site;
+use ndsigned\contenttranslate\Plugin;
+use ndsigned\contenttranslate\services\FieldTranslator;
 use PHPUnit\Framework\TestCase;
-use quicktranslate\Plugin;
-use quicktranslate\services\FieldTranslator;
 
 /**
  * Runs against the sandbox content model (dev/ seed migrations): sites "nl" (primary) and "en" (en-GB),

@@ -1,6 +1,6 @@
 <?php
 
-namespace quicktranslate\models;
+namespace ndsigned\contenttranslate\models;
 
 use craft\base\Model;
 use craft\helpers\App;

@@ -1,6 +1,6 @@
 <?php
 
-namespace quicktranslate\support;
+namespace ndsigned\contenttranslate\support;
 
 /**
  * Maps Craft language IDs (e.g. "en-GB", "nl", "pt-BR") to DeepL language codes. No Craft dependencies.

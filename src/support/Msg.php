@@ -1,6 +1,6 @@
 <?php
 
-namespace quicktranslate\support;
+namespace ndsigned\contenttranslate\support;
 
 use Craft;
 
@@ -10,7 +10,7 @@ use Craft;
  */
 final class Msg
 {
-    public const CATEGORY = 'quick-translate';
+    public const CATEGORY = 'content-translate';
 
     public static function t(string $message, array $params = []): string
     {

@@ -1,11 +1,11 @@
 <?php
 
-namespace quicktranslate\services;
+namespace ndsigned\contenttranslate\services;
 
 use Craft;
 use craft\models\Site;
-use quicktranslate\Plugin;
-use quicktranslate\support\LanguageMap;
+use ndsigned\contenttranslate\Plugin;
+use ndsigned\contenttranslate\support\LanguageMap;
 use yii\base\Component;
 
 /**

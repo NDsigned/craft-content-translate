@@ -1,9 +1,9 @@
 <?php
 
-namespace quicktranslate\tests\unit;
+namespace ndsigned\contenttranslate\tests\unit;
 
+use ndsigned\contenttranslate\support\EntryPlaceholders;
 use PHPUnit\Framework\TestCase;
-use quicktranslate\support\EntryPlaceholders;
 
 class EntryPlaceholdersTest extends TestCase
 {
@@ -26,7 +26,7 @@ class EntryPlaceholdersTest extends TestCase
     {
         $this->assertSame(
             '<craft-entry data-entry-id="5">&nbsp;</craft-entry>',
-            EntryPlaceholders::restore('<QT-ENTRY  i="0" > </QT-ENTRY>', [0 => 5]),
+            EntryPlaceholders::restore('<CT-ENTRY  i="0" > </CT-ENTRY>', [0 => 5]),
         );
     }
 
@@ -34,7 +34,7 @@ class EntryPlaceholdersTest extends TestCase
     {
         $this->assertSame(
             '<p>Text</p><craft-entry data-entry-id="5">&nbsp;</craft-entry>',
-            EntryPlaceholders::restore('<p>Text</p><p> <qt-entry i="0"></qt-entry> </p>', [0 => 5]),
+            EntryPlaceholders::restore('<p>Text</p><p> <ct-entry i="0"></ct-entry> </p>', [0 => 5]),
         );
     }
 
@@ -42,7 +42,7 @@ class EntryPlaceholdersTest extends TestCase
     {
         $this->assertSame(
             '<p>See <craft-entry data-entry-id="5">&nbsp;</craft-entry> here</p>',
-            EntryPlaceholders::restore('<p>See <qt-entry i="0"></qt-entry> here</p>', [0 => 5]),
+            EntryPlaceholders::restore('<p>See <ct-entry i="0"></ct-entry> here</p>', [0 => 5]),
         );
     }
 }

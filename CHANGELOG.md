@@ -1,4 +1,4 @@
-# Release Notes for Quick Translate
+# Release Notes for Content Translate
 
 ## Unreleased
 

@@ -1,6 +1,6 @@
 <?php
 
-namespace quicktranslate;
+namespace ndsigned\contenttranslate;
 
 use Craft;
 use craft\base\Element;
@@ -17,10 +17,10 @@ use craft\helpers\ElementHelper;
 use craft\helpers\Html;
 use craft\helpers\StringHelper;
 use craft\models\Site;
-use quicktranslate\models\Settings;
-use quicktranslate\services\FieldTranslator;
-use quicktranslate\services\Languages;
-use quicktranslate\web\assets\editor\EditorAsset;
+use ndsigned\contenttranslate\models\Settings;
+use ndsigned\contenttranslate\services\FieldTranslator;
+use ndsigned\contenttranslate\services\Languages;
+use ndsigned\contenttranslate\web\assets\editor\EditorAsset;
 use yii\base\Event;
 
 /**
@@ -95,7 +95,7 @@ class Plugin extends BasePlugin
         Craft::$app->onInit(function() {
             if (!Craft::$app->getUser()->getIsGuest() && !Craft::$app->getRequest()->getAcceptsJson()) {
                 Craft::$app->getView()->registerAssetBundle(EditorAsset::class);
-                Craft::$app->getView()->registerTranslations('quick-translate', [
+                Craft::$app->getView()->registerTranslations('content-translate', [
                     'Could not find the element editor.',
                     'Translation failed.',
                 ]);
@@ -128,10 +128,10 @@ class Plugin extends BasePlugin
         foreach ($this->sourceSites($element) as $site) {
             $items[] = [
                 'icon' => 'language',
-                'label' => Craft::t('quick-translate', 'Translate from {site}', ['site' => $site->getName()]),
+                'label' => Craft::t('content-translate', 'Translate from {site}', ['site' => $site->getName()]),
                 'attributes' => [
                     'data' => [
-                        'qt-translate' => true,
+                        'ct-translate' => true,
                         'element-id' => $element->id,
                         'from-site-id' => $site->id,
                         'layout-element' => $layoutElement->uid,
@@ -155,27 +155,27 @@ class Plugin extends BasePlugin
         }
 
         $data = fn(Site $site) => [
-            'qt-translate-all' => true,
+            'ct-translate-all' => true,
             'element-id' => $element->id,
             'from-site-id' => $site->id,
         ];
 
         if (count($sources) === 1) {
             $site = $sources[0];
-            return Html::button(Craft::t('quick-translate', 'Translate from {site}', ['site' => $site->getName()]), [
+            return Html::button(Craft::t('content-translate', 'Translate from {site}', ['site' => $site->getName()]), [
                 'type' => 'button',
-                'class' => ['btn', 'qt-translate-all-btn'],
+                'class' => ['btn', 'ct-translate-all-btn'],
                 'data' => [...$data($site), 'icon' => 'language'],
             ]);
         }
 
         return Cp::disclosureMenu(array_map(fn(Site $site) => [
             'icon' => 'language',
-            'label' => Craft::t('quick-translate', 'From {site}', ['site' => $site->getName()]),
+            'label' => Craft::t('content-translate', 'From {site}', ['site' => $site->getName()]),
             'attributes' => ['data' => $data($site)],
         ], $sources), [
-            'buttonLabel' => Craft::t('quick-translate', 'Translate'),
-            'buttonAttributes' => ['class' => ['btn', 'qt-translate-all-btn'], 'data' => ['icon' => 'language']],
+            'buttonLabel' => Craft::t('content-translate', 'Translate'),
+            'buttonAttributes' => ['class' => ['btn', 'ct-translate-all-btn'], 'data' => ['icon' => 'language']],
         ]);
     }
 
@@ -185,12 +185,12 @@ class Plugin extends BasePlugin
             return [];
         }
         return array_map(fn(Site $site) => [
-            'id' => 'action-qt-translate-all-' . $site->handle,
+            'id' => 'action-ct-translate-all-' . $site->handle,
             'icon' => 'language',
-            'label' => Craft::t('quick-translate', 'Translate all from {site}', ['site' => $site->getName()]),
+            'label' => Craft::t('content-translate', 'Translate all from {site}', ['site' => $site->getName()]),
             'attributes' => ['data' => [
-                'qt-translate-all' => true,
-                'qt-exact' => true,
+                'ct-translate-all' => true,
+                'ct-exact' => true,
                 'element-id' => $element->getCanonicalId(),
                 'from-site-id' => $site->id,
             ]],
@@ -229,7 +229,7 @@ class Plugin extends BasePlugin
 
     protected function settingsHtml(): ?string
     {
-        return Craft::$app->getView()->renderTemplate('quick-translate/_settings.twig', [
+        return Craft::$app->getView()->renderTemplate('content-translate/_settings.twig', [
             'settings' => $this->getSettings(),
             'languages' => $this->languages,
             'sites' => Craft::$app->getSites()->getAllSites(),

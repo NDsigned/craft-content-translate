@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Integration tests: run inside a Craft project that has this plugin installed and the dev/ seed migrations applied.
-  From the project root:  vendor/bin/phpunit -c path/to/quick-translate/tests/integration/phpunit.xml
-  Set CRAFT_PROJECT_PATH if the plugin doesn't live in <project>/plugins/quick-translate.
+  From the project root:  vendor/bin/phpunit -c path/to/content-translate/tests/integration/phpunit.xml
+  Set CRAFT_PROJECT_PATH if the plugin doesn't live in <project>/plugins/content-translate.
 -->
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          bootstrap="bootstrap.php"

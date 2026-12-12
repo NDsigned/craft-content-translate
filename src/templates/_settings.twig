@@ -1,51 +1,51 @@
 {% import '_includes/forms.twig' as forms %}
 
 {{ forms.autosuggestField({
-  label: 'DeepL API key'|t('quick-translate'),
-  instructions: 'Paste your key, or better, an environment variable like `$DEEPL_API_KEY`. Free keys (ending in `:fx`) are detected automatically. Leave empty to use the test translator, which only tags text with the target language.'|t('quick-translate'),
+  label: 'DeepL API key'|t('content-translate'),
+  instructions: 'Paste your key, or better, an environment variable like `$DEEPL_API_KEY`. Free keys (ending in `:fx`) are detected automatically. Leave empty to use the test translator, which only tags text with the target language.'|t('content-translate'),
   id: 'apiKey',
   name: 'apiKey',
   value: settings.apiKey,
   suggestEnvVars: true,
 }) }}
 
-<div class="flex qt-test-key">
-  <button type="button" class="btn qt-test-key-btn">{{ 'Test key'|t('quick-translate') }}</button>
-  <div class="spinner hidden qt-test-spinner"></div>
-  <p class="light qt-test-result" role="status"></p>
+<div class="flex ct-test-key">
+  <button type="button" class="btn ct-test-key-btn">{{ 'Test key'|t('content-translate') }}</button>
+  <div class="spinner hidden ct-test-spinner"></div>
+  <p class="light ct-test-result" role="status"></p>
 </div>
-<div class="qt-usage hidden" aria-hidden="true"><div class="qt-usage-bar"></div></div>
+<div class="ct-usage hidden" aria-hidden="true"><div class="ct-usage-bar"></div></div>
 
 <hr>
 
-<h2>{{ 'Languages'|t('quick-translate') }}</h2>
+<h2>{{ 'Languages'|t('content-translate') }}</h2>
 <p class="light">
-  {{ 'Each site translates into the language set on the site (Settings → Sites). Pick a different DeepL language here only if the automatic choice is wrong, for example US instead of British English.'|t('quick-translate') }}
+  {{ 'Each site translates into the language set on the site (Settings → Sites). Pick a different DeepL language here only if the automatic choice is wrong, for example US instead of British English.'|t('content-translate') }}
 </p>
 
-{% set options = [{label: 'Automatic'|t('quick-translate'), value: ''}] %}
+{% set options = [{label: 'Automatic'|t('content-translate'), value: ''}] %}
 {% for code, label in languages.targetOptions() %}
   {% set options = options|merge([{label: label, value: code}]) %}
 {% endfor %}
 
-<table class="data fullwidth qt-languages">
+<table class="data fullwidth ct-languages">
   <thead>
     <tr>
       <th scope="col">{{ 'Site'|t('app') }}</th>
-      <th scope="col">{{ 'Site language'|t('quick-translate') }}</th>
-      <th scope="col">{{ 'Automatic DeepL language'|t('quick-translate') }}</th>
-      <th scope="col">{{ 'Use instead'|t('quick-translate') }}</th>
+      <th scope="col">{{ 'Site language'|t('content-translate') }}</th>
+      <th scope="col">{{ 'Automatic DeepL language'|t('content-translate') }}</th>
+      <th scope="col">{{ 'Use instead'|t('content-translate') }}</th>
     </tr>
   </thead>
   <tbody>
     {% for site in sites %}
       {% set auto = languages.autoTargetCode(site) %}
       <tr>
-        <th scope="row">{{ site.name }}{% if site.primary %} <span class="light">({{ 'primary'|t('quick-translate') }})</span>{% endif %}</th>
+        <th scope="row">{{ site.name }}{% if site.primary %} <span class="light">({{ 'primary'|t('content-translate') }})</span>{% endif %}</th>
         <td><code>{{ site.language }}</code></td>
         <td>
           {% if auto %}{{ languages.label(auto) }} <code>{{ auto }}</code>
-          {% else %}<span class="error">{{ 'Not supported by DeepL'|t('quick-translate') }}</span>{% endif %}
+          {% else %}<span class="error">{{ 'Not supported by DeepL'|t('content-translate') }}</span>{% endif %}
         </td>
         <td>
           {{ forms.select({
@@ -60,43 +60,43 @@
 </table>
 
 {% css %}
-  .qt-test-key { margin: -12px 0 8px; align-items: center; }
-  .qt-test-key p { margin: 0; }
-  .qt-test-key p.success { color: var(--success-color, #0b8d55); }
-  .qt-test-key p.error { color: var(--error-color, #cf1124); }
-  .qt-usage { height: 6px; max-width: 420px; background: var(--gray-100, #edf0f3); border-radius: 3px; overflow: hidden; margin-bottom: 16px; }
-  .qt-usage-bar { height: 100%; width: 0; background: var(--link-color, #0b69a3); transition: width .3s; }
-  .qt-usage.high .qt-usage-bar { background: var(--error-color, #cf1124); }
-  .qt-languages select { max-width: 260px; }
+  .ct-test-key { margin: -12px 0 8px; align-items: center; }
+  .ct-test-key p { margin: 0; }
+  .ct-test-key p.success { color: var(--success-color, #0b8d55); }
+  .ct-test-key p.error { color: var(--error-color, #cf1124); }
+  .ct-usage { height: 6px; max-width: 420px; background: var(--gray-100, #edf0f3); border-radius: 3px; overflow: hidden; margin-bottom: 16px; }
+  .ct-usage-bar { height: 100%; width: 0; background: var(--link-color, #0b69a3); transition: width .3s; }
+  .ct-usage.high .ct-usage-bar { background: var(--error-color, #cf1124); }
+  .ct-languages select { max-width: 260px; }
 {% endcss %}
 
 {% js %}
 (() => {
-  const $btn = $('.qt-test-key-btn');
-  const $result = $('.qt-test-result');
-  const $spinner = $('.qt-test-spinner');
-  const $usage = $('.qt-usage');
+  const $btn = $('.ct-test-key-btn');
+  const $result = $('.ct-test-result');
+  const $spinner = $('.ct-test-spinner');
+  const $usage = $('.ct-usage');
 
   async function test(silent) {
     const apiKey = $('input[name="settings[apiKey]"], input[name="apiKey"]').first().val();
     if (!apiKey) {
-      if (!silent) $result.removeClass('success').addClass('error').text({{ 'Enter a key first.'|t('quick-translate')|json_encode|raw }});
+      if (!silent) $result.removeClass('success').addClass('error').text({{ 'Enter a key first.'|t('content-translate')|json_encode|raw }});
       $usage.addClass('hidden');
       return;
     }
     $spinner.removeClass('hidden');
     $btn.prop('disabled', true);
     try {
-      const {data} = await Craft.sendActionRequest('POST', 'quick-translate/settings/test-key', {data: {apiKey}});
+      const {data} = await Craft.sendActionRequest('POST', 'content-translate/settings/test-key', {data: {apiKey}});
       $result.removeClass('error').addClass('success').text(data.message);
       if (data.limit) {
         const pct = Math.min(100, data.used / data.limit * 100);
-        $usage.removeClass('hidden').toggleClass('high', pct >= 90).find('.qt-usage-bar').css('width', pct + '%');
+        $usage.removeClass('hidden').toggleClass('high', pct >= 90).find('.ct-usage-bar').css('width', pct + '%');
       } else {
         $usage.addClass('hidden');
       }
     } catch (e) {
-      $result.removeClass('success').addClass('error').text(e?.response?.data?.message || {{ 'Could not reach the server.'|t('quick-translate')|json_encode|raw }});
+      $result.removeClass('success').addClass('error').text(e?.response?.data?.message || {{ 'Could not reach the server.'|t('content-translate')|json_encode|raw }});
       $usage.addClass('hidden');
     } finally {
       $spinner.addClass('hidden');

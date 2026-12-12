@@ -1,13 +1,13 @@
 <?php
 
-namespace quicktranslate\controllers;
+namespace ndsigned\contenttranslate\controllers;
 
 use Craft;
 use craft\base\ElementInterface;
 use craft\fieldlayoutelements\BaseField;
 use craft\helpers\Html;
 use craft\web\Controller;
-use quicktranslate\Plugin;
+use ndsigned\contenttranslate\Plugin;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\Response;
@@ -44,7 +44,7 @@ class TranslateController extends Controller
             return $this->asFailure(reset($result['failed']));
         }
         if (!$result['translated']) {
-            return $this->asFailure(Craft::t('quick-translate', 'Nothing to translate: this field is empty in {site}.', [
+            return $this->asFailure(Craft::t('content-translate', 'Nothing to translate: this field is empty in {site}.', [
                 'site' => $fromElement->getSite()->getName(),
             ]));
         }
@@ -52,7 +52,7 @@ class TranslateController extends Controller
         $slug = $translator->syncSlug($element, $fromElement, $previousTitle);
         $rendered = $this->renderFields([$layoutElement], $element);
 
-        return $this->asSuccess(Craft::t('quick-translate', 'Field translated.'), [
+        return $this->asSuccess(Craft::t('content-translate', 'Field translated.'), [
             'fieldHtml' => reset($rendered),
             'slug' => $slug,
             'headHtml' => $this->getView()->getHeadHtml(),
@@ -88,16 +88,16 @@ class TranslateController extends Controller
         $skipped = count($result['skipped']);
         $failed = count($result['failed']);
 
-        $parts = [Craft::t('quick-translate', '{num, plural, =0{No fields} =1{1 field} other{# fields}} translated.', ['num' => $translated])];
+        $parts = [Craft::t('content-translate', '{num, plural, =0{No fields} =1{1 field} other{# fields}} translated.', ['num' => $translated])];
         if ($skipped) {
-            $parts[] = Craft::t('quick-translate', '{num, plural, =1{1 field was} other{# fields were}} already translated and left alone.', ['num' => $skipped]);
+            $parts[] = Craft::t('content-translate', '{num, plural, =1{1 field was} other{# fields were}} already translated and left alone.', ['num' => $skipped]);
         }
         if ($failed) {
-            $parts[] = Craft::t('quick-translate', '{num, plural, =1{1 field} other{# fields}} could not be translated.', ['num' => $failed]);
+            $parts[] = Craft::t('content-translate', '{num, plural, =1{1 field} other{# fields}} could not be translated.', ['num' => $failed]);
         }
 
         if ($cards['failed']) {
-            $parts[] = Craft::t('quick-translate', '{num, plural, =1{1 card} other{# cards}} could not be saved: {error}', ['num' => count($cards['failed']), 'error' => $cards['failed'][0]]);
+            $parts[] = Craft::t('content-translate', '{num, plural, =1{1 card} other{# cards}} could not be saved: {error}', ['num' => count($cards['failed']), 'error' => $cards['failed'][0]]);
         }
 
         return $this->asSuccess(implode(' ', $parts), [
