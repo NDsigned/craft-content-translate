@@ -24,7 +24,8 @@
     "support": {
         "issues": "https://github.com/NDsigned/craft-content-translate/issues",
         "source": "https://github.com/NDsigned/craft-content-translate",
-        "docs": "https://ndsigned.com/plugins/content-translate/docs/"
+        "docs": "https://ndsigned.com/plugins/content-translate/docs/",
+        "email": "niels@ndsigned.com"
     },
     "require": {
         "php": ">=8.2",

@@ -84,7 +84,7 @@ adds no permissions of its own.
 
 ## Support
 
-Report bugs and ask questions in [GitHub issues](https://github.com/ndsigned/craft-content-translate/issues).
+Report bugs in [GitHub issues](https://github.com/NDsigned/craft-content-translate/issues), or email [niels@ndsigned.com](mailto:niels@ndsigned.com).
 
 ---
 
