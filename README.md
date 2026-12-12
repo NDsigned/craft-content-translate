@@ -61,7 +61,7 @@ returns the re-rendered field HTML. The element editor swaps the field in and au
 ## Translations
 
 The plugin's own labels and messages follow the control panel language of each user. Source strings are English;
-other languages live in `src/translations/<language>/quick-translate.php` (Dutch so far). The unit suite fails when a
+other languages live in `src/translations/<language>/quick-translate.php` (Dutch, German and French so far). The unit suite fails when a
 message is missing from a translation file, is no longer used, or loses a placeholder.
 
 ## Tests
