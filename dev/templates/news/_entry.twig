@@ -18,6 +18,7 @@
     {% if entry.time %}<p class="meta">{{ entry.time }}</p>{% endif %}
     {% if entry.summary %}<p><em>{{ entry.summary|nl2br }}</em></p>{% endif %}
     {{ entry.body }}
+    {{ entry.article }}
 
     {% set blocks = entry.blocks.all() %}
     {% if blocks %}

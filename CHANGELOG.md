@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- CKEditor fields with nested entries are translated: the surrounding text in one piece, and each nested entry as a translated copy in the target site.
 - Settings screen: a Test button that checks the DeepL key and shows this month's usage (also shown when the page opens), and a Languages table with each site's automatic DeepL language and an optional override.
 - Language overrides also set the source language (e.g. an `EN-US` site reads its text as `EN`).
 - Nested entries (Matrix cards) get "Translate all from {site}" in their action menu: in their side panel it translates the card there; on the owner's page it translates just that card into the owner's unsaved changes.

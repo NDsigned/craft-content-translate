@@ -176,6 +176,7 @@ class FieldTranslator extends Component
         }
 
         $batches = ['plain' => [], 'html' => []];
+        $sources = [];
         foreach ($jobs as $i => $job) {
             try {
                 $src = $this->extract($job['el'], $job['from']);
@@ -194,6 +195,7 @@ class FieldTranslator extends Component
                 }
             }
             $batches[$src['html'] ? 'html' : 'plain'][$i] = $src['text'];
+            $sources[$i] = $src;
         }
 
         $provider = $this->provider();
@@ -203,8 +205,13 @@ class FieldTranslator extends Component
             }
             $translations = $provider->translate($texts, $source, $target, $kind === 'html');
             foreach ($texts as $i => $_) {
-                $this->apply($jobs[$i]['el'], $jobs[$i]['to'], $translations[$i]);
-                $result['translated'][] = $jobs[$i];
+                try {
+                    $this->apply($jobs[$i]['el'], $jobs[$i]['to'], $translations[$i], $sources[$i]['entries'] ?? []);
+                    $result['translated'][] = $jobs[$i];
+                } catch (\Throwable $e) {
+                    Craft::warning('Could not apply translation: ' . $e->getMessage(), __METHOD__);
+                    $result['failed'][$i] = $e->getMessage();
+                }
             }
         }
 
@@ -406,22 +413,85 @@ class FieldTranslator extends Component
             if ($value === null) {
                 return null;
             }
-            if ($value->getChunks(false)->contains(fn($chunk) => $chunk instanceof EntryChunk)) {
-                throw new Exception('Fields with nested entries are not supported yet.');
+            $chunks = $value->getChunks(false);
+            if (!$chunks->contains(fn($chunk) => $chunk instanceof EntryChunk)) {
+                return ['text' => (string)$value->getRawContent(), 'html' => true];
             }
-            return ['text' => (string)$value->getRawContent(), 'html' => true];
+            // Nested entries: swap each <craft-entry> for a numbered placeholder, so the text around them is
+            // translated in one piece and the same field in another site compares equal when untranslated.
+            $html = '';
+            $entries = [];
+            foreach ($chunks as $chunk) {
+                if ($chunk instanceof EntryChunk) {
+                    $html .= sprintf('<qt-entry i="%d"></qt-entry>', count($entries));
+                    $entries[] = $chunk;
+                } else {
+                    $html .= $chunk->rawHtml;
+                }
+            }
+            return ['text' => $html, 'html' => true, 'entries' => $entries];
         }
 
         throw new Exception('This field type is not supported.');
     }
 
-    private function apply(BaseField $layoutElement, ElementInterface $element, string $text): void
+    /**
+     * @param EntryChunk[] $entries Nested entries of the source CKEditor value, by placeholder number
+     */
+    private function apply(BaseField $layoutElement, ElementInterface $element, string $text, array $entries = []): void
     {
         if ($layoutElement instanceof TitleField) {
             $element->title = $text;
             return;
         }
+        if ($entries) {
+            $text = $this->restoreEntries($text, $entries, $element);
+        }
         /** @var CustomField $layoutElement */
         $element->setFieldValue($layoutElement->getField()->handle, $text);
+    }
+
+    private int $entryDepth = 0;
+
+    /**
+     * Replaces the placeholders in translated CKEditor HTML with translated copies of the source's nested entries.
+     *
+     * Like Craft's own "Copy value from site" for CKEditor, each nested entry is duplicated into the target site
+     * (nested entries of a per-site CKEditor field belong to one site), and the copy's own fields are translated.
+     * The copy is saved, but it's only used once the owner is saved with this field value; Craft removes copies
+     * that end up unused the next time the owner is saved.
+     *
+     * @param EntryChunk[] $entries
+     */
+    private function restoreEntries(string $html, array $entries, ElementInterface $owner): string
+    {
+        $ids = [];
+        foreach ($entries as $i => $chunk) {
+            $source = $chunk->getEntry();
+            if (!$source) {
+                continue;
+            }
+            $copy = Craft::$app->getElements()->duplicateElement($source, ['siteId' => $owner->siteId]);
+            if ($this->entryDepth < 3) {
+                $this->entryDepth++;
+                try {
+                    $jobs = $this->collectJobs($copy, $source);
+                    if ($jobs && $this->translateMany($jobs, false)['translated']) {
+                        Craft::$app->getElements()->saveElement($copy, false);
+                    }
+                } finally {
+                    $this->entryDepth--;
+                }
+            }
+            $ids[$i] = $copy->id;
+        }
+
+        $html = preg_replace_callback('/<qt-entry\s+i="(\d+)"\s*>\s*<\/qt-entry>/i', function(array $m) use ($ids) {
+            $id = $ids[(int)$m[1]] ?? null;
+            return $id ? sprintf('<craft-entry data-entry-id="%d">&nbsp;</craft-entry>', $id) : '';
+        }, $html);
+
+        // DeepL keeps tags in place, but wraps a block-level placeholder in a paragraph now and then
+        return preg_replace('#<p>\s*(<craft-entry [^>]+>&nbsp;</craft-entry>)\s*</p>#i', '$1', $html);
     }
 }
