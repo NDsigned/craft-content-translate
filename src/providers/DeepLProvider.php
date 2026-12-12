@@ -5,6 +5,7 @@ namespace quicktranslate\providers;
 use Craft;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\RequestException;
+use quicktranslate\support\Msg;
 use yii\base\Exception;
 
 class DeepLProvider implements ProviderInterface
@@ -41,7 +42,7 @@ class DeepLProvider implements ProviderInterface
         $data = $this->request('POST', '/v2/translate', ['json' => $body]);
         $out = array_column($data['translations'] ?? [], 'text');
         if (count($out) !== count($keys)) {
-            throw new Exception('Unexpected response from DeepL.');
+            throw new Exception(Msg::t('Unexpected response from DeepL.'));
         }
         return array_combine($keys, $out);
     }
@@ -71,13 +72,15 @@ class DeepLProvider implements ProviderInterface
         } catch (RequestException $e) {
             $status = $e->getResponse()?->getStatusCode();
             throw new Exception(match ($status) {
-                403 => 'DeepL rejected the API key.',
-                456 => 'DeepL quota for this month is used up.',
-                429 => 'Too many requests to DeepL, try again in a moment.',
-                default => 'DeepL request failed' . ($status ? " ($status)" : '') . '.',
+                403 => Msg::t('DeepL rejected the API key.'),
+                456 => Msg::t('DeepL quota for this month is used up.'),
+                429 => Msg::t('Too many requests to DeepL, try again in a moment.'),
+                default => $status
+                    ? Msg::t('DeepL request failed ({status}).', ['status' => $status])
+                    : Msg::t('DeepL request failed.'),
             }, 0, $e);
         } catch (\GuzzleHttp\Exception\GuzzleException $e) {
-            throw new Exception('Could not reach DeepL.', 0, $e);
+            throw new Exception(Msg::t('Could not reach DeepL.'), 0, $e);
         }
         return json_decode((string)$response->getBody(), true) ?? [];
     }

@@ -23,6 +23,7 @@ use quicktranslate\providers\DeepLProvider;
 use quicktranslate\providers\FakeProvider;
 use quicktranslate\providers\ProviderInterface;
 use quicktranslate\support\EntryPlaceholders;
+use quicktranslate\support\Msg;
 use quicktranslate\support\SlugRule;
 use yii\base\Component;
 use yii\base\Exception;
@@ -174,7 +175,7 @@ class FieldTranslator extends Component
         $source = $languages->sourceCode($from->getSite());
         $target = $languages->targetCode($to->getSite());
         if ($target === null) {
-            throw new Exception("No translation target for the language “{$to->getSite()->language}”.");
+            throw new Exception(Msg::t('DeepL can’t translate into “{language}”. Pick a language for this site in the plugin settings.', ['language' => $to->getSite()->language]));
         }
 
         $batches = ['plain' => [], 'html' => []];
@@ -278,7 +279,7 @@ class FieldTranslator extends Component
             $owner = $card['owner'];
             try {
                 if (!$owner->getIsDerivative()) {
-                    throw new Exception('Cards can only be translated into unsaved changes or a draft.');
+                    throw new Exception(Msg::t('Cards can only be translated into unsaved changes or a draft.'));
                 }
                 if ($nested->getPrimaryOwnerId() === $owner->id) {
                     // Already this draft's own copy
@@ -430,7 +431,7 @@ class FieldTranslator extends Component
             return ['text' => $html, 'html' => true, 'entries' => $entries];
         }
 
-        throw new Exception('This field type is not supported.');
+        throw new Exception(Msg::t('This field type is not supported.'));
     }
 
     /**

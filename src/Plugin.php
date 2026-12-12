@@ -95,6 +95,10 @@ class Plugin extends BasePlugin
         Craft::$app->onInit(function() {
             if (!Craft::$app->getUser()->getIsGuest() && !Craft::$app->getRequest()->getAcceptsJson()) {
                 Craft::$app->getView()->registerAssetBundle(EditorAsset::class);
+                Craft::$app->getView()->registerTranslations('quick-translate', [
+                    'Could not find the element editor.',
+                    'Translation failed.',
+                ]);
             }
         });
     }

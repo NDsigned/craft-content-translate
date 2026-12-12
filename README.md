@@ -58,6 +58,12 @@ It needs `craftcms/ckeditor` installed.
 (or the user's provisional draft), translates the source-site value, sets it on the element in memory and
 returns the re-rendered field HTML. The element editor swaps the field in and autosaves it as unsaved changes.
 
+## Translations
+
+The plugin's own labels and messages follow the control panel language of each user. Source strings are English;
+other languages live in `src/translations/<language>/quick-translate.php` (Dutch so far). The unit suite fails when a
+message is missing from a translation file, is no longer used, or loses a placeholder.
+
 ## Tests
 
 Unit tests, code style and static analysis run in the plugin folder, with its own dev dependencies:
