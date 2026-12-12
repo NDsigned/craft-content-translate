@@ -6,7 +6,7 @@ use Craft;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\RequestException;
 use ndsigned\contenttranslate\support\Msg;
-use yii\base\Exception;
+use yii\base\UserException;
 
 class DeepLProvider implements ProviderInterface
 {
@@ -15,6 +15,14 @@ class DeepLProvider implements ProviderInterface
      */
     public function __construct(private readonly string $apiKey, private readonly ?ClientInterface $client = null)
     {
+    }
+
+    /**
+     * DeepL keys are a UUID, with ":fx" at the end for the free plan.
+     */
+    public static function looksLikeKey(string $key): bool
+    {
+        return (bool)preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(:fx)?$/i', $key);
     }
 
     public function isFreeKey(): bool
@@ -42,7 +50,7 @@ class DeepLProvider implements ProviderInterface
         $data = $this->request('POST', '/v2/translate', ['json' => $body]);
         $out = array_column($data['translations'] ?? [], 'text');
         if (count($out) !== count($keys)) {
-            throw new Exception(Msg::t('Unexpected response from DeepL.'));
+            throw new UserException(Msg::t('Unexpected response from DeepL.'));
         }
         return array_combine($keys, $out);
     }
@@ -71,7 +79,7 @@ class DeepLProvider implements ProviderInterface
             ]);
         } catch (RequestException $e) {
             $status = $e->getResponse()?->getStatusCode();
-            throw new Exception(match ($status) {
+            throw new UserException(match ($status) {
                 403 => Msg::t('DeepL rejected the API key.'),
                 456 => Msg::t('DeepL quota for this month is used up.'),
                 429 => Msg::t('Too many requests to DeepL, try again in a moment.'),
@@ -80,7 +88,7 @@ class DeepLProvider implements ProviderInterface
                     : Msg::t('DeepL request failed.'),
             }, 0, $e);
         } catch (\GuzzleHttp\Exception\GuzzleException $e) {
-            throw new Exception(Msg::t('Could not reach DeepL.'), 0, $e);
+            throw new UserException(Msg::t('Could not reach DeepL.'), 0, $e);
         }
         return json_decode((string)$response->getBody(), true) ?? [];
     }

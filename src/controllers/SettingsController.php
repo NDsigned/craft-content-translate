@@ -6,6 +6,7 @@ use Craft;
 use craft\helpers\App;
 use craft\web\Controller;
 use ndsigned\contenttranslate\providers\DeepLProvider;
+use ndsigned\contenttranslate\support\Msg;
 use yii\web\Response;
 
 /**
@@ -18,6 +19,7 @@ class SettingsController extends Controller
      */
     public function actionTestKey(): Response
     {
+        $this->requireCpRequest();
         $this->requirePostRequest();
         $this->requireAcceptsJson();
         $this->requireAdmin(false);
@@ -29,11 +31,16 @@ class SettingsController extends Controller
                 ? Craft::t('content-translate', 'The environment variable {name} is not set.', ['name' => $raw])
                 : Craft::t('content-translate', 'Enter a key first.'));
         }
+        // Only send things that look like a DeepL key, so a mistyped variable name (e.g. $DB_PASSWORD)
+        // never sends another secret to DeepL.
+        if (!DeepLProvider::looksLikeKey($key)) {
+            return $this->asFailure(Craft::t('content-translate', 'This doesn’t look like a DeepL API key.'));
+        }
 
         try {
             $usage = (new DeepLProvider($key))->usage();
         } catch (\Throwable $e) {
-            return $this->asFailure($e->getMessage());
+            return $this->asFailure(Msg::forUser($e));
         }
 
         $formatter = Craft::$app->getFormatter();

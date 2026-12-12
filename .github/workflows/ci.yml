@@ -48,8 +48,16 @@ jobs:
         run: node --check src/web/assets/editor/dist/editor.js
 
   integration:
-    name: Integration (Craft + MySQL)
+    name: Integration (Craft ${{ matrix.craft }}, PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - craft: latest
+            php: '8.4'
+          - craft: '5.9.0'
+            php: '8.2'
     services:
       mysql:
         image: mysql:8.0
@@ -62,23 +70,36 @@ jobs:
           --health-interval=5s --health-timeout=5s --health-retries=20
     env:
       PROJECT: ${{ github.workspace }}/../project
+      DIST: ${{ github.workspace }}/../dist
     steps:
       - uses: actions/checkout@v4
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: ${{ matrix.php }}
           extensions: intl, mbstring, pdo_mysql, zip, bcmath, gd
           coverage: none
+
+      # Install the plugin the way buyers get it: from a release archive, which honours .gitattributes.
+      - name: Build release archive
+        run: |
+          mkdir -p "$DIST"
+          git archive HEAD | tar -x -C "$DIST"
+          test ! -e "$DIST/tests" && test ! -e "$DIST/dev" && test -f "$DIST/src/Plugin.php"
 
       - name: Create a Craft project with the plugin
         run: |
           composer create-project craftcms/craft "$PROJECT" --no-interaction --no-progress --no-scripts
           cd "$PROJECT"
-          composer config repositories.plugin '{"type": "path", "url": "${{ github.workspace }}", "options": {"symlink": true}}'
+          composer config repositories.plugin "{\"type\": \"path\", \"url\": \"$DIST\", \"options\": {\"symlink\": false}}"
           composer config minimum-stability dev
           composer config prefer-stable true
-          composer require "ndsigned/craft-content-translate:@dev" craftcms/ckeditor --no-interaction --no-progress
+          composer config platform.php "${{ matrix.php }}"
+          if [ "${{ matrix.craft }}" != "latest" ]; then
+            composer require "craftcms/cms:${{ matrix.craft }}" --no-interaction --no-progress --no-scripts -W
+          fi
+          composer require "ndsigned/craft-content-translate:@dev" craftcms/ckeditor --no-interaction --no-progress -W
+          composer show craftcms/cms craftcms/ckeditor | grep -E "^(name|versions)" 
           composer require --dev "phpunit/phpunit:^10.5" --no-interaction --no-progress
           cat > .env <<ENV
           CRAFT_APP_ID=ci

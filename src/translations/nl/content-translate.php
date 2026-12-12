@@ -42,4 +42,5 @@ return [
     '{num, plural, =1{1 card} other{# cards}} could not be saved: {error}' => '{num, plural, =1{1 kaart kon} other{# kaarten konden}} niet worden opgeslagen: {error}',
     '{num, plural, =1{1 field was} other{# fields were}} already translated and left alone.' => '{num, plural, =1{1 veld was} other{# velden waren}} al vertaald en {num, plural, =1{is} other{zijn}} niet aangepast.',
     '{num, plural, =1{1 field} other{# fields}} could not be translated.' => '{num, plural, =1{1 veld kon} other{# velden konden}} niet worden vertaald.',
+    'This doesn’t look like a DeepL API key.' => 'Dit lijkt geen DeepL API-sleutel.',
 ];

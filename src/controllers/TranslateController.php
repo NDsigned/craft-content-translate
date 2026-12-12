@@ -8,6 +8,7 @@ use craft\fieldlayoutelements\BaseField;
 use craft\helpers\Html;
 use craft\web\Controller;
 use ndsigned\contenttranslate\Plugin;
+use ndsigned\contenttranslate\support\Msg;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\Response;
@@ -38,7 +39,7 @@ class TranslateController extends Controller
             $result = $translator->translate($layoutElement, $fromElement, $element);
         } catch (\Throwable $e) {
             Craft::warning('Translation failed: ' . $e->getMessage(), __METHOD__);
-            return $this->asFailure($e->getMessage());
+            return $this->asFailure(Msg::forUser($e));
         }
         if ($result['failed']) {
             return $this->asFailure(reset($result['failed']));
@@ -81,7 +82,7 @@ class TranslateController extends Controller
             $cards = $translator->saveCards($result['translated']);
         } catch (\Throwable $e) {
             Craft::warning('Translation failed: ' . $e->getMessage(), __METHOD__);
-            return $this->asFailure($e->getMessage());
+            return $this->asFailure(Msg::forUser($e));
         }
 
         $translated = count($result['translated']);

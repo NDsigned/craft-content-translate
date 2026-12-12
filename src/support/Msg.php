@@ -3,6 +3,7 @@
 namespace ndsigned\contenttranslate\support;
 
 use Craft;
+use yii\base\UserException;
 
 /**
  * Translates a plugin message into the control panel language. Falls back to the English source text (with
@@ -20,5 +21,14 @@ final class Msg
             return Craft::t(self::CATEGORY, $message, $params);
         }
         return strtr($message, array_combine(array_map(fn($k) => '{' . $k . '}', array_keys($params)), array_map('strval', $params)));
+    }
+
+    /**
+     * The message to show the user for a failure. Only UserException messages are written for users; anything
+     * else (database errors, bugs) gets a general message, so internal details never reach the browser.
+     */
+    public static function forUser(\Throwable $e): string
+    {
+        return $e instanceof UserException ? $e->getMessage() : self::t('Translation failed.');
     }
 }

@@ -26,7 +26,7 @@ use ndsigned\contenttranslate\support\EntryPlaceholders;
 use ndsigned\contenttranslate\support\Msg;
 use ndsigned\contenttranslate\support\SlugRule;
 use yii\base\Component;
-use yii\base\Exception;
+use yii\base\UserException;
 
 /**
  * Reads a field's value on the source-site element, translates it, and sets it on the target element (in memory).
@@ -175,7 +175,7 @@ class FieldTranslator extends Component
         $source = $languages->sourceCode($from->getSite());
         $target = $languages->targetCode($to->getSite());
         if ($target === null) {
-            throw new Exception(Msg::t('DeepL can’t translate into “{language}”. Pick a language for this site in the plugin settings.', ['language' => $to->getSite()->language]));
+            throw new UserException(Msg::t('DeepL can’t translate into “{language}”. Pick a language for this site in the plugin settings.', ['language' => $to->getSite()->language]));
         }
 
         $batches = ['plain' => [], 'html' => []];
@@ -183,8 +183,8 @@ class FieldTranslator extends Component
         foreach ($jobs as $i => $job) {
             try {
                 $src = $this->extract($job['el'], $job['from']);
-            } catch (Exception $e) {
-                $result['failed'][$i] = $e->getMessage();
+            } catch (\Throwable $e) {
+                $result['failed'][$i] = Msg::forUser($e);
                 continue;
             }
             if ($src === null || trim(strip_tags($src['text'])) === '') {
@@ -213,7 +213,7 @@ class FieldTranslator extends Component
                     $result['translated'][] = $jobs[$i];
                 } catch (\Throwable $e) {
                     Craft::warning('Could not apply translation: ' . $e->getMessage(), __METHOD__);
-                    $result['failed'][$i] = $e->getMessage();
+                    $result['failed'][$i] = Msg::forUser($e);
                 }
             }
         }
@@ -279,12 +279,12 @@ class FieldTranslator extends Component
             $owner = $card['owner'];
             try {
                 if (!$owner->getIsDerivative()) {
-                    throw new Exception(Msg::t('Cards can only be translated into unsaved changes or a draft.'));
+                    throw new UserException(Msg::t('Cards can only be translated into unsaved changes or a draft.'));
                 }
                 if ($nested->getPrimaryOwnerId() === $owner->id) {
                     // Already this draft's own copy
                     if (!$elements->saveElement($nested, false)) {
-                        throw new Exception(implode(' ', $nested->getFirstErrors()));
+                        throw new UserException(implode(' ', $nested->getFirstErrors()));
                     }
                 } else {
                     $transaction = Craft::$app->getDb()->beginTransaction();
@@ -311,7 +311,7 @@ class FieldTranslator extends Component
                             }
                         }
                         if (!$elements->saveElement($copy, false)) {
-                            throw new Exception(implode(' ', $copy->getFirstErrors()));
+                            throw new UserException(implode(' ', $copy->getFirstErrors()));
                         }
                         $transaction->commit();
                     } catch (\Throwable $e) {
@@ -323,7 +323,7 @@ class FieldTranslator extends Component
                 $owners[spl_object_id($owner) . ':' . $card['field']->handle] = [$owner, $card['field']->handle];
             } catch (\Throwable $e) {
                 Craft::warning('Could not save translated card: ' . $e->getMessage(), __METHOD__);
-                $failed[] = $e->getMessage();
+                $failed[] = Msg::forUser($e);
             }
         }
 
@@ -431,7 +431,7 @@ class FieldTranslator extends Component
             return ['text' => $html, 'html' => true, 'entries' => $entries];
         }
 
-        throw new Exception(Msg::t('This field type is not supported.'));
+        throw new UserException(Msg::t('This field type is not supported.'));
     }
 
     /**

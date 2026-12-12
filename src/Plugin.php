@@ -162,7 +162,7 @@ class Plugin extends BasePlugin
 
         if (count($sources) === 1) {
             $site = $sources[0];
-            return Html::button(Craft::t('content-translate', 'Translate from {site}', ['site' => $site->getName()]), [
+            return Html::button(Html::encode(Craft::t('content-translate', 'Translate from {site}', ['site' => $site->getName()])), [
                 'type' => 'button',
                 'class' => ['btn', 'ct-translate-all-btn'],
                 'data' => [...$data($site), 'icon' => 'language'],
