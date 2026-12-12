@@ -67,12 +67,23 @@
 </p>
 
 {% if excludableFields %}
+  <input type="hidden" name="excludedFields" value="">
   <div class="ct-excluded">
-    {{ forms.checkboxGroup({
-      name: 'excludedFields',
-      options: excludableFields|map(f => {label: f.name ~ ' (' ~ f.handle ~ ')', value: f.uid}),
-      values: settings.excludedFields,
-    }) }}
+    {% for group in excludableFields %}
+      <fieldset class="ct-excluded-group">
+        <legend>{{ group.group }}</legend>
+        {% for f in group.fields %}
+          <div>
+            {{ forms.checkbox({
+              name: 'excludedFields[]',
+              value: f.uid,
+              label: f.label ~ ' (' ~ f.handle ~ ')',
+              checked: f.uid in settings.excludedFields,
+            }) }}
+          </div>
+        {% endfor %}
+      </fieldset>
+    {% endfor %}
   </div>
 {% else %}
   <p class="light">{{ 'There are no text fields yet.'|t('content-translate') }}</p>
@@ -87,8 +98,9 @@
   .ct-usage-bar { height: 100%; width: 0; background: var(--link-color, #0b69a3); transition: width .3s; }
   .ct-usage.high .ct-usage-bar { background: var(--error-color, #cf1124); }
   .ct-languages select { max-width: 260px; }
-  .ct-excluded { columns: 2 280px; column-gap: 24px; max-width: 900px; }
-  .ct-excluded > div { break-inside: avoid; }
+  .ct-excluded { columns: 3 240px; column-gap: 24px; max-width: 1000px; }
+  .ct-excluded-group { break-inside: avoid; margin: 0 0 16px; padding: 0; border: 0; }
+  .ct-excluded-group legend { font-weight: 600; margin-bottom: 4px; }
 {% endcss %}
 
 {% js %}

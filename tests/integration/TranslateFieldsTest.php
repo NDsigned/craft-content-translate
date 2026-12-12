@@ -2,7 +2,6 @@
 
 namespace ndsigned\contenttranslate\tests\integration;
 
-use Craft;
 use ndsigned\contenttranslate\Plugin;
 
 class TranslateFieldsTest extends IntegrationTestCase
@@ -64,16 +63,16 @@ class TranslateFieldsTest extends IntegrationTestCase
 
     public function testExcludedFieldsAreNeverTranslated(): void
     {
-        Plugin::getInstance()->getSettings()->excludedFields = [Craft::$app->getFields()->getFieldByHandle('time')->uid];
         $nl = $this->createNews();
         $en = $this->inSite($nl->id, $this->en);
+        $timeInNews = array_values(array_filter($en->getFieldLayout()->getCustomFieldElements(), fn($el) => $el->attribute() === 'time'))[0];
+        Plugin::getInstance()->getSettings()->excludedFields = [$timeInNews->uid];
 
         $result = $this->translator->translateMany($this->translator->collectJobs($en, $nl), false);
 
         $this->assertCount(3, $result['translated'], 'title, summary, body');
         $this->assertSame('diner 18:00', $en->time);
-        $layoutElement = array_values(array_filter($en->getFieldLayout()->getCustomFieldElements(), fn($el) => $el->attribute() === 'time'))[0];
-        $this->assertFalse($this->translator->supports($layoutElement), 'no globe or menu item either');
+        $this->assertFalse($this->translator->supports($timeInNews), 'no globe or menu item either');
     }
 
     public function testOverwriteTranslatesEverything(): void

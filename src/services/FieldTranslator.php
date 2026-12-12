@@ -5,7 +5,6 @@ namespace ndsigned\contenttranslate\services;
 use Craft;
 use craft\base\ElementInterface;
 use craft\base\Field;
-use craft\base\FieldInterface;
 use craft\ckeditor\data\Entry as EntryChunk;
 use craft\ckeditor\Field as CkeditorField;
 use craft\db\Table;
@@ -20,6 +19,7 @@ use craft\fields\Matrix;
 use craft\fields\PlainText;
 use craft\helpers\Db;
 use craft\helpers\ElementHelper;
+use craft\models\FieldLayout;
 use ndsigned\contenttranslate\Plugin;
 use ndsigned\contenttranslate\providers\DeepLProvider;
 use ndsigned\contenttranslate\providers\FakeProvider;
@@ -52,22 +52,48 @@ class FieldTranslator extends Component
         } catch (\Throwable) {
             return false;
         }
-        if (Plugin::getInstance()->getSettings()->isExcluded($field->uid)) {
+        if (Plugin::getInstance()->getSettings()->isExcluded($layoutElement->uid)) {
             return false;
         }
         return $field instanceof PlainText || $field instanceof CkeditorField;
     }
 
     /**
-     * Fields an admin can mark as "don't translate" in the plugin settings.
+     * Text fields an admin can mark as "don't translate", per place they're used: one Craft field can appear in many
+     * entry types under different names (a "Ship name" here, a "Headline" there), so each placement counts.
      *
-     * @return FieldInterface[] sorted by name
+     * @return list<array{group: string, fields: list<array{uid: string, label: string, handle: string}>}>
      */
     public function excludableFields(): array
     {
-        $fields = array_filter(Craft::$app->getFields()->getAllFields(), fn($f) => $f instanceof PlainText || $f instanceof CkeditorField);
-        usort($fields, fn($a, $b) => strcasecmp((string)$a->name, (string)$b->name));
-        return array_values($fields);
+        $groups = [];
+        $add = function(string $group, ?FieldLayout $layout) use (&$groups): void {
+            $fields = [];
+            foreach ($layout?->getCustomFieldElements() ?? [] as $el) {
+                try {
+                    $field = $el->getField();
+                } catch (\Throwable) {
+                    continue;
+                }
+                $isText = $field instanceof PlainText || $field instanceof CkeditorField;
+                if ($isText && $field->translationMethod !== Field::TRANSLATION_METHOD_NONE) {
+                    $fields[] = ['uid' => $el->uid, 'label' => (string)($el->label() ?? $field->name), 'handle' => $el->attribute()];
+                }
+            }
+            if ($fields) {
+                $groups[] = ['group' => $group, 'fields' => $fields];
+            }
+        };
+        foreach (Craft::$app->getEntries()->getAllEntryTypes() as $entryType) {
+            $add((string)$entryType->name, $entryType->getFieldLayout());
+        }
+        foreach (Craft::$app->getFields()->getAllFields() as $field) {
+            if ($field instanceof ContentBlockField) {
+                $add((string)$field->name, $field->getFieldLayout());
+            }
+        }
+        usort($groups, fn($a, $b) => strcasecmp($a['group'], $b['group']));
+        return $groups;
     }
 
     /**

@@ -17,8 +17,9 @@ class Settings extends Model
     public array $languageOverrides = [];
 
     /**
-     * UIDs of fields that are never translated (names, codes, brand names): no globe, no menu item, and
-     * "Translate all" leaves them alone.
+     * Fields that are never translated (names, codes, brand names): no globe, no menu item, and "Translate all"
+     * leaves them alone. Stored as field layout element UIDs, so the same field can be excluded in one entry type
+     * and translated in another.
      * @var string[]
      */
     public array $excludedFields = [];
@@ -35,9 +36,9 @@ class Settings extends Model
         parent::setAttributes($values, $safeOnly);
     }
 
-    public function isExcluded(string $fieldUid): bool
+    public function isExcluded(string $layoutElementUid): bool
     {
-        return in_array($fieldUid, $this->excludedFields, true);
+        return in_array($layoutElementUid, $this->excludedFields, true);
     }
 
     public function getParsedApiKey(): string
