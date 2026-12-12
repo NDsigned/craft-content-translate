@@ -8,3 +8,104 @@
   value: settings.apiKey,
   suggestEnvVars: true,
 }) }}
+
+<div class="flex qt-test-key">
+  <button type="button" class="btn qt-test-key-btn">{{ 'Test key'|t('quick-translate') }}</button>
+  <div class="spinner hidden qt-test-spinner"></div>
+  <p class="light qt-test-result" role="status"></p>
+</div>
+<div class="qt-usage hidden" aria-hidden="true"><div class="qt-usage-bar"></div></div>
+
+<hr>
+
+<h2>{{ 'Languages'|t('quick-translate') }}</h2>
+<p class="light">
+  {{ 'Each site translates into the language set on the site (Settings → Sites). Pick a different DeepL language here only if the automatic choice is wrong, for example US instead of British English.'|t('quick-translate') }}
+</p>
+
+{% set options = [{label: 'Automatic'|t('quick-translate'), value: ''}] %}
+{% for code, label in languages.targetOptions() %}
+  {% set options = options|merge([{label: label, value: code}]) %}
+{% endfor %}
+
+<table class="data fullwidth qt-languages">
+  <thead>
+    <tr>
+      <th scope="col">{{ 'Site'|t('app') }}</th>
+      <th scope="col">{{ 'Site language'|t('quick-translate') }}</th>
+      <th scope="col">{{ 'Automatic DeepL language'|t('quick-translate') }}</th>
+      <th scope="col">{{ 'Use instead'|t('quick-translate') }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for site in sites %}
+      {% set auto = languages.autoTargetCode(site) %}
+      <tr>
+        <th scope="row">{{ site.name }}{% if site.primary %} <span class="light">({{ 'primary'|t('quick-translate') }})</span>{% endif %}</th>
+        <td><code>{{ site.language }}</code></td>
+        <td>
+          {% if auto %}{{ languages.label(auto) }} <code>{{ auto }}</code>
+          {% else %}<span class="error">{{ 'Not supported by DeepL'|t('quick-translate') }}</span>{% endif %}
+        </td>
+        <td>
+          {{ forms.select({
+            name: "languageOverrides[#{site.handle}]",
+            options: options,
+            value: settings.languageOverrides[site.handle] ?? '',
+          }) }}
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% css %}
+  .qt-test-key { margin: -12px 0 8px; align-items: center; }
+  .qt-test-key p { margin: 0; }
+  .qt-test-key p.success { color: var(--success-color, #0b8d55); }
+  .qt-test-key p.error { color: var(--error-color, #cf1124); }
+  .qt-usage { height: 6px; max-width: 420px; background: var(--gray-100, #edf0f3); border-radius: 3px; overflow: hidden; margin-bottom: 16px; }
+  .qt-usage-bar { height: 100%; width: 0; background: var(--link-color, #0b69a3); transition: width .3s; }
+  .qt-usage.high .qt-usage-bar { background: var(--error-color, #cf1124); }
+  .qt-languages select { max-width: 260px; }
+{% endcss %}
+
+{% js %}
+(() => {
+  const $btn = $('.qt-test-key-btn');
+  const $result = $('.qt-test-result');
+  const $spinner = $('.qt-test-spinner');
+  const $usage = $('.qt-usage');
+
+  async function test(silent) {
+    const apiKey = $('input[name="settings[apiKey]"], input[name="apiKey"]').first().val();
+    if (!apiKey) {
+      if (!silent) $result.removeClass('success').addClass('error').text({{ 'Enter a key first.'|t('quick-translate')|json_encode|raw }});
+      $usage.addClass('hidden');
+      return;
+    }
+    $spinner.removeClass('hidden');
+    $btn.prop('disabled', true);
+    try {
+      const {data} = await Craft.sendActionRequest('POST', 'quick-translate/settings/test-key', {data: {apiKey}});
+      $result.removeClass('error').addClass('success').text(data.message);
+      if (data.limit) {
+        const pct = Math.min(100, data.used / data.limit * 100);
+        $usage.removeClass('hidden').toggleClass('high', pct >= 90).find('.qt-usage-bar').css('width', pct + '%');
+      } else {
+        $usage.addClass('hidden');
+      }
+    } catch (e) {
+      $result.removeClass('success').addClass('error').text(e?.response?.data?.message || {{ 'Could not reach the server.'|t('quick-translate')|json_encode|raw }});
+      $usage.addClass('hidden');
+    } finally {
+      $spinner.addClass('hidden');
+      $btn.prop('disabled', false);
+    }
+  }
+
+  $btn.on('click', () => test(false));
+  // Show the current usage when the page opens
+  test(true);
+})();
+{% endjs %}

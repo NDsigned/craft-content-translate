@@ -16,6 +16,14 @@ class Settings extends Model
      */
     public array $languageOverrides = [];
 
+    public function setAttributes($values, $safeOnly = true): void
+    {
+        if (isset($values['languageOverrides']) && is_array($values['languageOverrides'])) {
+            $values['languageOverrides'] = array_filter($values['languageOverrides'], fn($v) => is_string($v) && $v !== '');
+        }
+        parent::setAttributes($values, $safeOnly);
+    }
+
     public function getParsedApiKey(): string
     {
         $key = trim((string)App::parseEnv($this->apiKey));

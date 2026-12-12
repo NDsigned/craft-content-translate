@@ -29,6 +29,20 @@
    * Translate one field. $source carries the data attributes of a "Translate from {site}" menu item
    * (element-id, from-site-id, layout-element, namespace).
    */
+  // Swap a field for its re-rendered version. Craft moves each field's action menu out of the field when it
+  // initialises it, so remove the old menus too, or they pile up in the page.
+  function replaceField($old, $new) {
+    const menuIds = $old.find('[aria-controls]').map((i, el) => el.getAttribute('aria-controls')).get();
+    $old.find('[aria-controls]').each((i, el) => $(el).data('disclosureMenu')?.destroy?.());
+    $old.replaceWith($new);
+    menuIds.forEach((id) => {
+      const menu = document.getElementById(id);
+      if (menu && !$new[0].contains(menu)) {
+        menu.remove();
+      }
+    });
+  }
+
   async function translateField($field, $source) {
     if ($field.hasClass('qt-loading')) {
       return;
@@ -54,7 +68,7 @@
       const {fieldHtml, headHtml, bodyHtml, message, slug} = response.data;
       applySlug(editor, slug);
       const $newField = $(fieldHtml);
-      $field.replaceWith($newField);
+      replaceField($field, $newField);
       await Craft.appendHeadHtml(headHtml);
       await Craft.appendBodyHtml(bodyHtml);
       Craft.initUiElements($newField);
@@ -162,11 +176,23 @@
         return false;
       }
     });
-    return match || first;
+    // Items in an element's own action menu must reach that element's editor, never a neighbour's
+    // (the same menu also shows on a card in its owner's page, where the card has no editor).
+    return $btn.is('[data-qt-exact]') ? match : (match || first);
   }
 
   async function translateAll($btn, $spinnerTarget) {
-    const editor = findEditorForButton($btn);
+    let editor = findEditorForButton($btn);
+    let elementId = $btn.data('element-id');
+    let nestedId = null;
+    if (!editor && $btn.is('[data-qt-exact]')) {
+      // A card's own menu on its owner's page: translate just that card, via the owner's editor.
+      editor = findEditor($spinnerTarget);
+      if (editor) {
+        nestedId = elementId;
+        elementId = editor.settings.canonicalId;
+      }
+    }
     if (!editor) {
       Craft.cp.displayError(Craft.t('quick-translate', 'Could not find the element editor.'));
       return;
@@ -180,10 +206,11 @@
       }
       const response = await Craft.sendActionRequest('POST', 'quick-translate/translate/all', {
         data: {
-          elementId: editor.getDraftElementId($btn.data('element-id')),
+          elementId: editor.getDraftElementId(elementId),
           siteId: editor.settings.siteId,
           fromSiteId: $btn.data('from-site-id'),
           namespace: editor.namespace,
+          nestedId,
         },
       });
       const {fields, headHtml, bodyHtml, message, translated, slug} = response.data;
@@ -198,7 +225,7 @@
         }
         // Keep Craft's own marker (conditional fields use the UID, others "true").
         $new.attr('data-layout-element', $old.attr('data-layout-element'));
-        $old.replaceWith($new);
+        replaceField($old, $new);
         $replaced.push($new);
       });
       await Craft.appendHeadHtml(headHtml);

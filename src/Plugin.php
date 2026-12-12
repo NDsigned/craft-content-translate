@@ -9,6 +9,8 @@ use craft\base\Model;
 use craft\base\Plugin as BasePlugin;
 use craft\events\DefineFieldActionsEvent;
 use craft\events\DefineHtmlEvent;
+use craft\events\DefineMenuItemsEvent;
+use craft\base\NestedElementInterface;
 use craft\fieldlayoutelements\BaseField;
 use craft\helpers\Cp;
 use craft\helpers\ElementHelper;
@@ -70,6 +72,23 @@ class Plugin extends BasePlugin
                 /** @var ElementInterface $element */
                 $element = $event->sender;
                 $event->html .= $this->translateAllButton($element);
+            }
+        );
+
+        // Nested entries (e.g. Matrix cards) are edited in a side panel, which shows no header buttons:
+        // offer "Translate all" in the element's own action menu there instead.
+        Event::on(
+            Element::class,
+            Element::EVENT_DEFINE_ACTION_MENU_ITEMS,
+            function (DefineMenuItemsEvent $event) {
+                /** @var ElementInterface $element */
+                $element = $event->sender;
+                if ($element instanceof NestedElementInterface && $element->getOwnerId()) {
+                    $items = $this->translateAllMenuItems($element);
+                    if ($items) {
+                        $event->items = [...$items, ...($event->items ? [['type' => 'hr']] : []), ...$event->items];
+                    }
+                }
             }
         );
 
@@ -156,6 +175,24 @@ class Plugin extends BasePlugin
         ]);
     }
 
+    private function translateAllMenuItems(ElementInterface $element): array
+    {
+        if (!$element->id || !Craft::$app->getIsMultiSite() || $element->getIsRevision()) {
+            return [];
+        }
+        return array_map(fn(Site $site) => [
+            'id' => 'action-qt-translate-all-' . $site->handle,
+            'icon' => 'language',
+            'label' => Craft::t('quick-translate', 'Translate all from {site}', ['site' => $site->getName()]),
+            'attributes' => ['data' => [
+                'qt-translate-all' => true,
+                'qt-exact' => true,
+                'element-id' => $element->getCanonicalId(),
+                'from-site-id' => $site->id,
+            ]],
+        ], $this->sourceSites($element));
+    }
+
     /**
      * Sites the element exists in, that the user can edit, in a different language. Primary site first.
      *
@@ -190,6 +227,8 @@ class Plugin extends BasePlugin
     {
         return Craft::$app->getView()->renderTemplate('quick-translate/_settings.twig', [
             'settings' => $this->getSettings(),
+            'languages' => $this->languages,
+            'sites' => Craft::$app->getSites()->getAllSites(),
         ]);
     }
 }

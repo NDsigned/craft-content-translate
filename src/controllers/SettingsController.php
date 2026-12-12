@@ -1,0 +1,55 @@
+<?php
+
+namespace quicktranslate\controllers;
+
+use Craft;
+use craft\helpers\App;
+use craft\web\Controller;
+use quicktranslate\providers\DeepLProvider;
+use yii\web\Response;
+
+/**
+ * Settings screen helpers.
+ */
+class SettingsController extends Controller
+{
+    /**
+     * Checks a DeepL key (as typed in the settings form, env var references allowed) and reports usage.
+     */
+    public function actionTestKey(): Response
+    {
+        $this->requirePostRequest();
+        $this->requireAcceptsJson();
+        $this->requireAdmin(false);
+
+        $raw = trim((string)$this->request->getBodyParam('apiKey', ''));
+        $key = trim((string)App::parseEnv($raw));
+        if ($key === '' || str_starts_with($key, '$')) {
+            return $this->asFailure($raw !== '' && str_starts_with($raw, '$')
+                ? Craft::t('quick-translate', 'The environment variable {name} is not set.', ['name' => $raw])
+                : Craft::t('quick-translate', 'Enter a key first.'));
+        }
+
+        try {
+            $usage = (new DeepLProvider($key))->usage();
+        } catch (\Throwable $e) {
+            return $this->asFailure($e->getMessage());
+        }
+
+        $formatter = Craft::$app->getFormatter();
+        $plan = $usage['free'] ? 'DeepL API Free' : 'DeepL API Pro';
+        $message = $usage['limit']
+            ? Craft::t('quick-translate', 'Connected to {plan}. {used} of {limit} characters used this month ({pct}%).', [
+                'plan' => $plan,
+                'used' => $formatter->asInteger($usage['used']),
+                'limit' => $formatter->asInteger($usage['limit']),
+                'pct' => $formatter->asDecimal($usage['used'] / $usage['limit'] * 100, 1),
+            ])
+            : Craft::t('quick-translate', 'Connected to {plan}. {used} characters used this month.', [
+                'plan' => $plan,
+                'used' => $formatter->asInteger($usage['used']),
+            ]);
+
+        return $this->asSuccess($message, $usage);
+    }
+}

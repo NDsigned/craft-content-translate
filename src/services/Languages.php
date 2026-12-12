@@ -26,16 +26,22 @@ class Languages extends Component
 
     public function sourceCode(Site $site): string
     {
-        return $this->base($site->language);
+        // DeepL source codes have no regional variant (EN, not EN-GB)
+        return $this->base($this->targetCode($site) ?? $site->language);
     }
 
     public function targetCode(Site $site): ?string
     {
         $override = Plugin::getInstance()->getSettings()->languageOverrides[$site->handle] ?? null;
-        if ($override) {
+        if ($override && in_array(strtoupper($override), $this->allTargets(), true)) {
             return strtoupper($override);
         }
+        return $this->autoTargetCode($site);
+    }
 
+    /** The DeepL target code picked from the site's language alone, ignoring overrides. */
+    public function autoTargetCode(Site $site): ?string
+    {
         $full = strtoupper(str_replace('_', '-', $site->language));
         if (in_array($full, self::VARIANTS, true)) {
             return $full;
@@ -57,6 +63,40 @@ class Languages extends Component
     public function sameLanguage(Site $a, Site $b): bool
     {
         return $this->targetCode($a) !== null && $this->targetCode($a) === $this->targetCode($b);
+    }
+
+    /**
+     * Every DeepL target code with a readable name, for the settings screen.
+     * @return array<string,string> code => label
+     */
+    public function targetOptions(): array
+    {
+        $options = [];
+        foreach ($this->allTargets() as $code) {
+            $options[$code] = $this->label($code) . " ($code)";
+        }
+        asort($options);
+        return $options;
+    }
+
+    public function label(string $code): string
+    {
+        $locale = match ($code) {
+            'ZH-HANS' => 'zh-Hans', 'ZH-HANT' => 'zh-Hant', 'ES-419' => 'es-419',
+            default => strtolower($code),
+        };
+        try {
+            return \Craft::$app->getI18n()->getLocaleById($locale)->getDisplayName(\Craft::$app->language);
+        } catch (\Throwable) {
+            return $code;
+        }
+    }
+
+    /** @return string[] */
+    private function allTargets(): array
+    {
+        $bases = array_diff(self::TARGETS, array_keys(self::DEFAULT_VARIANT));
+        return array_merge($bases, self::VARIANTS);
     }
 
     private function base(string $language): string

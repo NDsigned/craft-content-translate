@@ -34,11 +34,34 @@ class DeepLProvider implements ProviderInterface
             $body['tag_handling'] = 'html';
         }
 
+        $data = $this->request('POST', '/v2/translate', ['json' => $body]);
+        $out = array_column($data['translations'] ?? [], 'text');
+        if (count($out) !== count($keys)) {
+            throw new Exception('Unexpected response from DeepL.');
+        }
+        return array_combine($keys, $out);
+    }
+
+    /**
+     * Characters used and allowed in the current billing period.
+     * @return array{used: int, limit: int|null, free: bool}
+     */
+    public function usage(): array
+    {
+        $data = $this->request('GET', '/v2/usage');
+        return [
+            'used' => (int)($data['character_count'] ?? 0),
+            'limit' => isset($data['character_limit']) ? (int)$data['character_limit'] : null,
+            'free' => $this->isFreeKey(),
+        ];
+    }
+
+    private function request(string $method, string $path, array $options = []): array
+    {
         $host = $this->isFreeKey() ? 'https://api-free.deepl.com' : 'https://api.deepl.com';
         try {
-            $response = Craft::createGuzzleClient()->post("$host/v2/translate", [
+            $response = Craft::createGuzzleClient()->request($method, $host . $path, $options + [
                 'headers' => ['Authorization' => "DeepL-Auth-Key $this->apiKey"],
-                'json' => $body,
                 'timeout' => 30,
             ]);
         } catch (RequestException $e) {
@@ -49,13 +72,9 @@ class DeepLProvider implements ProviderInterface
                 429 => 'Too many requests to DeepL, try again in a moment.',
                 default => 'DeepL request failed' . ($status ? " ($status)" : '') . '.',
             }, 0, $e);
+        } catch (\GuzzleHttp\Exception\GuzzleException $e) {
+            throw new Exception('Could not reach DeepL.', 0, $e);
         }
-
-        $data = json_decode((string)$response->getBody(), true);
-        $out = array_column($data['translations'] ?? [], 'text');
-        if (count($out) !== count($keys)) {
-            throw new Exception('Unexpected response from DeepL.');
-        }
-        return array_combine($keys, $out);
+        return json_decode((string)$response->getBody(), true) ?? [];
     }
 }

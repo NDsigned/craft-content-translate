@@ -73,6 +73,10 @@ class TranslateController extends Controller
         $previousTitle = (string)$element->title;
         try {
             $jobs = $translator->collectJobs($element, $fromElement);
+            // Only one card (its menu on the owner's page)
+            if ($nestedId = (int)$this->request->getBodyParam('nestedId')) {
+                $jobs = array_values(array_filter($jobs, fn(array $job) => !empty($job['card']) && $job['card']['nested']->getCanonicalId() === $nestedId));
+            }
             $result = $translator->translateMany($jobs, !$overwrite);
             $cards = $translator->saveCards($result['translated']);
         } catch (\Throwable $e) {
