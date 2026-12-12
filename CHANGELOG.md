@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The plugin's labels and messages follow each user's control panel language, with Dutch, German and French translations.
 - CKEditor fields with nested entries are translated: the surrounding text in one piece, and each nested entry as a translated copy in the target site.
 - Settings screen: a Test button that checks the DeepL key and shows this month's usage (also shown when the page opens), and a Languages table with each site's automatic DeepL language and an optional override.
 - Language overrides also set the source language (e.g. an `EN-US` site reads its text as `EN`).
