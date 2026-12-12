@@ -40,6 +40,11 @@ ddev craft plugin/install quick-translate
 
 `dev/m261211_000000_seed_sandbox.php` is the content migration that creates the test setup
 (Dutch primary site, English site, a News section with text, CKEditor and Matrix fields, one Dutch entry). `dev/m261211_000001_cards_matrix.php` adds a Matrix field in cards view.
+
+`dev/templates/` holds sandbox front-end templates: `news/_entry.twig` (set as the News section's template) and
+`compare.twig` at `/compare`, which shows every field live per site side by side, flags untranslated values, and
+lists unsaved changes (provisional drafts) still waiting in the control panel.
+
 Copy it into the site's `migrations/` folder and run `ddev craft migrate/up --track=content`.
 It needs `craftcms/ckeditor` installed.
 

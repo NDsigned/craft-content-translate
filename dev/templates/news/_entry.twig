@@ -1,0 +1,46 @@
+{# Normal front-end page for one News entry, in the current site's language. #}
+{% extends '_layout' %}
+{% block title %}{{ entry.title }}{% endblock %}
+
+{% block nav %}
+  {% for site in craft.app.sites.allSites %}
+    {% set localized = craft.entries.id(entry.id).siteId(site.id).one() %}
+    {% if localized %}
+      <a href="{{ localized.url }}" class="{{ site.id == currentSite.id ? 'on' }}">{{ site.name }}</a>
+    {% endif %}
+  {% endfor %}
+{% endblock %}
+
+{% block content %}
+  <article>
+    <p class="meta">{{ currentSite.name }} ({{ currentSite.language }}) · /{{ entry.uri }}</p>
+    <h1>{{ entry.title }}</h1>
+    {% if entry.time %}<p class="meta">{{ entry.time }}</p>{% endif %}
+    {% if entry.summary %}<p><em>{{ entry.summary|nl2br }}</em></p>{% endif %}
+    {{ entry.body }}
+
+    {% set blocks = entry.blocks.all() %}
+    {% if blocks %}
+      <h2>Blocks</h2>
+      {% for block in blocks %}
+        <section class="block">
+          <h3>{{ block.heading }}</h3>
+          {{ block.body }}
+        </section>
+      {% endfor %}
+    {% endif %}
+
+    {% set cards = entry.highlights.all() %}
+    {% if cards %}
+      <h2>Highlights</h2>
+      <div class="cards">
+        {% for card in cards %}
+          <section class="card">
+            <h3>{{ card.heading }}</h3>
+            {{ card.body }}
+          </section>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </article>
+{% endblock %}

@@ -1,0 +1,141 @@
+{#
+  Side-by-side check of every News entry: what is live in each site, plus any unsaved changes
+  (provisional drafts) still waiting in the control panel. Visit /compare.
+#}
+{% extends '_layout' %}
+{% block title %}Compare languages{% endblock %}
+
+{% set sites = craft.app.sites.allSites %}
+{% set primary = craft.app.sites.primarySite %}
+{% set others = sites|filter(s => s.id != primary.id) %}
+
+{% macro text(value) %}{{ (value ?? '')|string|striptags|replace({'&nbsp;': ' '})|trim }}{% endmacro %}
+
+{% macro cell(value, html) %}
+  {% if (value ?? '')|string|trim is empty %}<span class="tag none">empty</span>
+  {% elseif html %}{{ value|raw }}
+  {% else %}{{ value|nl2br }}{% endif %}
+{% endmacro %}
+
+{# Status of a translated value compared with the primary site's value #}
+{% macro status(source, target) %}
+  {% set s = _self.text(source) %}{% set t = _self.text(target) %}
+  {% if t is empty %}<span class="tag none">empty</span>
+  {% elseif s == t %}<span class="tag warn">same as {{ craft.app.sites.primarySite.name }}</span>
+  {% else %}<span class="tag ok">translated</span>{% endif %}
+{% endmacro %}
+
+{% block content %}
+  <h1>Compare languages</h1>
+  <p class="legend">
+    <span><span class="tag ok">translated</span> differs from {{ primary.name }}</span>
+    <span><span class="tag warn">same as {{ primary.name }}</span> not translated yet</span>
+    <span><span class="tag draft">unsaved</span> waiting in the control panel, not live</span>
+  </p>
+
+  {% for entry in craft.entries.section('news').siteId(primary.id).status(null).all() %}
+    {% set live = {} %}
+    {% for site in sites %}
+      {% set live = live|merge({(site.handle): craft.entries.id(entry.id).siteId(site.id).status(null).one()}) %}
+    {% endfor %}
+    {# Unsaved changes: provisional drafts of the entry (any user) #}
+    {% set unsaved = {} %}
+    {% for site in others %}
+      {% set d = craft.entries.draftOf(entry.id).provisionalDrafts(true).siteId(site.id).status(null).one() %}
+      {% if d %}{% set unsaved = unsaved|merge({(site.handle): d}) %}{% endif %}
+    {% endfor %}
+
+    <h2>{{ entry.title }} <span class="meta">#{{ entry.id }}</span></h2>
+    {% if unsaved is empty %}<p class="meta">No unsaved changes in the control panel.</p>{% endif %}
+
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          {% for site in sites %}
+            <th>{{ site.name }} <span class="meta">({{ site.language }}) · live</span></th>
+            {% if unsaved[site.handle] is defined %}<th><span class="tag draft">unsaved</span> {{ site.name }}</th>{% endif %}
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% set rows = [
+          {label: 'Title', handle: 'title'},
+          {label: 'Slug', handle: 'slug'},
+          {label: 'Time', handle: 'time'},
+          {label: 'Summary', handle: 'summary'},
+          {label: 'Body', handle: 'body', html: true},
+          {label: 'Internal note', handle: 'internalNote', shared: true},
+        ] %}
+        {% for row in rows %}
+          {% set source = attribute(live[primary.handle], row.handle) %}
+          <tr>
+            <th scope="row">{{ row.label }}{% if row.shared ?? false %}<br><span class="meta">shared by all sites</span>{% endif %}</th>
+            {% for site in sites %}
+              {% set value = attribute(live[site.handle], row.handle) %}
+              <td>
+                {{ _self.cell(value, row.html ?? false) }}
+                {% if site.id != primary.id and not (row.shared ?? false) %}<div>{{ _self.status(source, value) }}</div>{% endif %}
+              </td>
+              {% if unsaved[site.handle] is defined %}
+                {% set draftValue = attribute(unsaved[site.handle], row.handle) %}
+                <td class="unsaved">
+                  {% if _self.text(draftValue) == _self.text(value) %}<span class="same">no change</span>
+                  {% else %}{{ _self.cell(draftValue, row.html ?? false) }}{% endif %}
+                </td>
+              {% endif %}
+            {% endfor %}
+          </tr>
+        {% endfor %}
+
+        {% for matrix in [{handle: 'blocks', label: 'Blocks (blocks view)'}, {handle: 'highlights', label: 'Highlights (cards view)'}] %}
+          <tr class="group"><th colspan="{{ 1 + sites|length + unsaved|length }}">{{ matrix.label }}</th></tr>
+          {% set sourceItems = attribute(live[primary.handle], matrix.handle).status(null).all() %}
+          {% for item in sourceItems %}
+            {% for part in [{label: 'Heading', handle: 'heading'}, {label: 'Body', handle: 'body', html: true}] %}
+              <tr>
+                <th scope="row">{{ loop.parent.loop.index }}. {{ part.label }}</th>
+                {% for site in sites %}
+                  {% set liveItem = attribute(live[site.handle], matrix.handle).status(null).id(item.id).one() %}
+                  {% set value = liveItem ? attribute(liveItem, part.handle) : null %}
+                  <td>
+                    {{ _self.cell(value, part.html ?? false) }}
+                    {% if site.id != primary.id %}<div>{{ _self.status(attribute(item, part.handle), value) }}</div>{% endif %}
+                  </td>
+                  {% if unsaved[site.handle] is defined %}
+                    {# In unsaved changes a changed item is a copy that points back at the live one #}
+                    {% set draftItems = attribute(unsaved[site.handle], matrix.handle).status(null).all() %}
+                    {% set draftItem = draftItems|filter(d => d.id == item.id or d.canonicalId == item.id)|first %}
+                    {% set draftValue = draftItem ? attribute(draftItem, part.handle) : null %}
+                    <td class="unsaved">
+                      {% if _self.text(draftValue) == _self.text(value) %}<span class="same">no change</span>
+                      {% else %}{{ _self.cell(draftValue, part.html ?? false) }}{% endif %}
+                    </td>
+                  {% endif %}
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr><td colspan="{{ 1 + sites|length + unsaved|length }}" class="meta">No items.</td></tr>
+          {% endfor %}
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {# Side-panel edits of single cards are stored on the card itself, not on the entry #}
+    {% set cardDrafts = craft.entries.primaryOwnerId(entry.id).drafts(true).provisionalDrafts(true).site('*').status(null).unique().all() %}
+    {% if cardDrafts %}
+      <p><span class="tag draft">unsaved</span> Edits made in a card's side panel and not saved yet:</p>
+      <ul>
+        {% for d in cardDrafts %}
+          <li>Card #{{ d.canonicalId }} ({{ d.site.name }}): “{{ d.heading }}”, last changed {{ d.dateUpdated|datetime('short') }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    <p class="meta">
+      Front-end pages:
+      {% for site in sites %}{% if live[site.handle].url %}<a href="{{ live[site.handle].url }}">{{ site.name }}</a>{% if not loop.last %} · {% endif %}{% endif %}{% endfor %}
+    </p>
+  {% endfor %}
+{% endblock %}

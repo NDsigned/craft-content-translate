@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="{{ currentSite.language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Translate sandbox{% endblock %}</title>
+  <style>
+    :root { --ink:#1f2933; --muted:#616e7c; --line:#e4e7eb; --bg:#f7f8fa; --ok:#e3f9e5; --ok-ink:#1f7a35; --warn:#fff3c4; --warn-ink:#8d6708; --draft:#e6f0ff; --draft-ink:#1f4f9a; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:15px/1.5 system-ui, -apple-system, sans-serif; color:var(--ink); background:var(--bg); }
+    header.top { background:#fff; border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+    header.top strong { margin-right:auto; }
+    header.top a { color:var(--draft-ink); text-decoration:none; }
+    header.top a.on { font-weight:600; text-decoration:underline; }
+    main { max-width:1200px; margin:0 auto; padding:24px; }
+    article { background:#fff; border:1px solid var(--line); border-radius:8px; padding:24px 32px; max-width:720px; }
+    .meta { color:var(--muted); font-size:13px; }
+    .block, .card { border-top:1px solid var(--line); padding-top:12px; margin-top:16px; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px,1fr)); gap:12px; }
+    .card { border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin:0; }
+    table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:8px; overflow:hidden; margin-bottom:32px; }
+    th, td { text-align:left; vertical-align:top; padding:8px 12px; border-bottom:1px solid var(--line); }
+    thead th { background:#f0f2f5; font-size:13px; }
+    th[scope=row] { width:150px; font-weight:600; font-size:13px; }
+    td p { margin:0 0 6px; }
+    tr.group th { background:#fafbfc; color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+    .tag { display:inline-block; font-size:11px; font-weight:600; padding:1px 7px; border-radius:10px; white-space:nowrap; }
+    .tag.ok { background:var(--ok); color:var(--ok-ink); }
+    .tag.warn { background:var(--warn); color:var(--warn-ink); }
+    .tag.draft { background:var(--draft); color:var(--draft-ink); }
+    .tag.none { background:#eef0f2; color:var(--muted); }
+    td.unsaved { background:#f8fbff; }
+    .same { color:var(--muted); font-style:italic; }
+    .legend span { margin-right:12px; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <strong>Translate sandbox</strong>
+    {% block nav %}{% endblock %}
+    <a href="{{ siteUrl('compare', null, null, craft.app.sites.primarySite.id) }}">Compare languages</a>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>
