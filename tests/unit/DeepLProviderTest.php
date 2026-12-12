@@ -133,4 +133,50 @@ class DeepLProviderTest extends TestCase
         $this->assertSame('GET', $this->history[0]['request']->getMethod());
         $this->assertSame('https://api-free.deepl.com/v2/usage', (string)$this->history[0]['request']->getUri());
     }
+
+    public function testLargePagesAreSplitIntoSeveralRequests(): void
+    {
+        $texts = [];
+        foreach (range(1, 120) as $i) {
+            $texts["f$i"] = "Tekst $i";
+        }
+        $responses = [];
+        foreach (DeepLProvider::chunk($texts) as $chunk) {
+            $responses[] = $this->json(['translations' => array_map(fn($t) => ['text' => strtoupper($t)], array_values($chunk))]);
+        }
+        $provider = $this->provider('abc:fx', $responses);
+
+        $result = $provider->translate($texts, 'NL', 'EN-GB', false);
+
+        $this->assertCount(3, $this->history, '120 texts go out as 50 + 50 + 20');
+        $this->assertSame(array_keys($texts), array_keys($result));
+        $this->assertSame('TEKST 120', $result['f120']);
+    }
+
+    public function testChunkKeepsRequestsUnderTheByteLimit(): void
+    {
+        $texts = ['a' => str_repeat('x', 600), 'b' => str_repeat('y', 600), 'c' => str_repeat('z', 600), 'd' => 'kort'];
+
+        $chunks = DeepLProvider::chunk($texts, 1300);
+
+        $this->assertSame([['a', 'b'], ['c', 'd']], array_map('array_keys', $chunks));
+    }
+
+    public function testChunkCountsJsonEscaping(): void
+    {
+        // 400 quotes become 800 bytes once JSON-encoded, so two of them don't fit in 1300 bytes.
+        $chunks = DeepLProvider::chunk(['a' => str_repeat('"', 400), 'b' => str_repeat('"', 400)], 1300);
+
+        $this->assertCount(2, $chunks);
+    }
+
+    public function testOversizedTextGoesAloneAndGetsAClearError(): void
+    {
+        $this->assertCount(2, DeepLProvider::chunk(['a' => str_repeat('x', 2000), 'b' => 'kort'], 1000));
+
+        $provider = $this->provider('abc:fx', [$this->json(['message' => 'payload too large'], 413)]);
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('One of the texts is too long for DeepL.');
+        $provider->translate(['a' => 'x'], 'NL', 'EN-GB', false);
+    }
 }

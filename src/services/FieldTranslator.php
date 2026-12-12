@@ -15,6 +15,8 @@ use craft\fieldlayoutelements\CustomField;
 use craft\fieldlayoutelements\entries\EntryTitleField;
 use craft\fieldlayoutelements\TitleField;
 use craft\fields\ContentBlock as ContentBlockField;
+use craft\fields\data\LinkData;
+use craft\fields\Link as LinkField;
 use craft\fields\Matrix;
 use craft\fields\PlainText;
 use craft\helpers\Db;
@@ -25,7 +27,9 @@ use ndsigned\contenttranslate\providers\DeepLProvider;
 use ndsigned\contenttranslate\providers\FakeProvider;
 use ndsigned\contenttranslate\providers\ProviderInterface;
 use ndsigned\contenttranslate\support\EntryPlaceholders;
+use ndsigned\contenttranslate\support\LinkTexts;
 use ndsigned\contenttranslate\support\Msg;
+use ndsigned\contenttranslate\support\SiteRefs;
 use ndsigned\contenttranslate\support\SlugRule;
 use yii\base\Component;
 use yii\base\UserException;
@@ -55,7 +59,20 @@ class FieldTranslator extends Component
         if (Plugin::getInstance()->getSettings()->isExcluded($layoutElement->uid)) {
             return false;
         }
-        return $field instanceof PlainText || $field instanceof CkeditorField;
+        return $this->isTextField($field);
+    }
+
+    /**
+     * Field types with text to translate. A Link field counts when it shows text editors can change: its label,
+     * title text or ARIA label.
+     */
+    public function isTextField(mixed $field): bool
+    {
+        if ($field instanceof PlainText || $field instanceof CkeditorField) {
+            return true;
+        }
+        return $field instanceof LinkField
+            && ($field->showLabelField || array_intersect(['title', 'ariaLabel'], $field->advancedFields));
     }
 
     /**
@@ -75,8 +92,7 @@ class FieldTranslator extends Component
                 } catch (\Throwable) {
                     continue;
                 }
-                $isText = $field instanceof PlainText || $field instanceof CkeditorField;
-                if ($isText && $field->translationMethod !== Field::TRANSLATION_METHOD_NONE) {
+                if ($this->isTextField($field) && $field->translationMethod !== Field::TRANSLATION_METHOD_NONE) {
                     $fields[] = ['uid' => $el->uid, 'label' => (string)($el->label() ?? $field->name), 'handle' => $el->attribute()];
                 }
             }
@@ -274,7 +290,7 @@ class FieldTranslator extends Component
             $translations = $provider->translate($texts, $source, $target, $kind === 'html');
             foreach ($texts as $i => $_) {
                 try {
-                    $this->apply($jobs[$i]['el'], $jobs[$i]['to'], $translations[$i], $sources[$i]['entries'] ?? []);
+                    $this->apply($jobs[$i]['el'], $jobs[$i]['to'], $translations[$i], $sources[$i]['entries'] ?? [], $jobs[$i]['from']);
                     $result['translated'][] = $jobs[$i];
                 } catch (\Throwable $e) {
                     Craft::warning('Could not apply translation: ' . $e->getMessage(), __METHOD__);
@@ -524,23 +540,84 @@ class FieldTranslator extends Component
             return ['text' => $html, 'html' => true, 'entries' => $entries];
         }
 
+        if ($field instanceof LinkField) {
+            if (!$value instanceof LinkData) {
+                return null;
+            }
+            return ['text' => LinkTexts::pack([
+                'label' => $field->showLabelField ? $value->getLabel(true) : null,
+                'title' => in_array('title', $field->advancedFields, true) ? $value->title : null,
+                'ariaLabel' => in_array('ariaLabel', $field->advancedFields, true) ? $value->ariaLabel : null,
+            ]), 'html' => true];
+        }
+
         throw new UserException(Msg::t('This field type is not supported.'));
     }
 
     /**
      * @param EntryChunk[] $entries Nested entries of the source CKEditor value, by placeholder number
      */
-    private function apply(BaseField $layoutElement, ElementInterface $element, string $text, array $entries = []): void
+    private function apply(BaseField $layoutElement, ElementInterface $element, string $text, array $entries = [], ?ElementInterface $from = null): void
     {
         if ($layoutElement instanceof TitleField) {
             $element->title = $text;
             return;
         }
+        /** @var CustomField $layoutElement */
+        $field = $layoutElement->getField();
+        if ($field instanceof LinkField) {
+            $this->applyLink($field, $element, $text, $from);
+            return;
+        }
         if ($entries) {
             $text = $this->restoreEntries($text, $entries, $element);
         }
-        /** @var CustomField $layoutElement */
-        $element->setFieldValue($layoutElement->getField()->handle, $text);
+        if ($from && $field instanceof CkeditorField) {
+            $text = $this->retargetRefs($text, $from->siteId, $element->siteId);
+        }
+        $element->setFieldValue($field->handle, $text);
+    }
+
+    /**
+     * Sets a Link field's translated texts. The link itself stays as it is on this site; when it has none yet, the
+     * source site's link is used, pointing at the same page on this site when that page exists here.
+     */
+    private function applyLink(LinkField $field, ElementInterface $element, string $translated, ?ElementInterface $from): void
+    {
+        $base = $element->getFieldValue($field->handle);
+        $retarget = false;
+        if (!$base instanceof LinkData && $from) {
+            $base = $from->getFieldValue($field->handle);
+            $retarget = true;
+        }
+        if (!$base instanceof LinkData) {
+            return;
+        }
+        // Craft's own serialized form keeps the raw reference tag ({entry:12@1:url}) and every advanced field.
+        $value = (array)$field->serializeValue($base, $element);
+        if ($retarget && isset($value['value']) && is_string($value['value'])) {
+            $value['value'] = $this->retargetRefs($value['value'], $from->siteId, $element->siteId);
+        }
+        foreach (LinkTexts::unpack($translated) as $part => $text) {
+            $value[$part] = $text;
+        }
+        $element->setFieldValue($field->handle, $value);
+    }
+
+    /**
+     * Points links to entries, assets and other elements at this site's version of the page, when it exists here.
+     */
+    private function retargetRefs(string $text, int $fromSiteId, int $toSiteId): string
+    {
+        $elements = Craft::$app->getElements();
+        return SiteRefs::retarget($text, $fromSiteId, $toSiteId, function(string $handle, int $id) use ($elements, $toSiteId) {
+            $type = $elements->getElementTypeByRefHandle($handle);
+            if (!$type || !$type::isLocalized()) {
+                return false;
+            }
+            $linked = $type::find()->id($id)->siteId($toSiteId)->status(null)->one();
+            return $linked ? $linked->getUrl() : false;
+        });
     }
 
     private int $entryDepth = 0;

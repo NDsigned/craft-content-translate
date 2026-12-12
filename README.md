@@ -14,6 +14,7 @@ Craft and a translation website.
 - **Translate the whole entry.** One button in the editor header fills every translatable field at once, including
   fields inside Matrix blocks, cards and Content Blocks. Fields you already translated are left alone, so you can safely
   run it again after adding new content. Old leftovers still in the source language are picked up too.
+- **Links follow along.** Links to other pages, in text and in Link fields, point at the target site's version of the page.
 - **Names stay names.** Mark fields such as ship, product or brand names as "Don't translate" and they're skipped.
 - **Review before you publish.** Nothing is saved until you press Save. Translations show up as Craft's normal unsaved
   changes, ready to review, edit or discard.
@@ -37,6 +38,7 @@ Craft and a translation website.
 | Matrix (blocks view) | Fields inside each block | Yes |
 | Matrix (cards and index view) | In the card's side panel | Yes |
 | Content Block | Fields inside the block | Yes |
+| Link | Label, title text and ARIA label | Yes |
 
 Fields that aren't translated per site (Translation Method "Not translatable") never get a Translate button, because
 changing them would change every site.

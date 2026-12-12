@@ -30,6 +30,7 @@ return [
     'Test key' => 'Sleutel testen',
     'The environment variable {name} is not set.' => 'De omgevingsvariabele {name} is niet ingesteld.',
     'This field type is not supported.' => 'Dit veldtype wordt niet ondersteund.',
+    'One of the texts is too long for DeepL.' => 'Een van de teksten is te lang voor DeepL.',
     'Too many requests to DeepL, try again in a moment.' => 'Te veel verzoeken aan DeepL, probeer het zo opnieuw.',
     'Translate' => 'Vertalen',
     'Translate all from {site}' => 'Alles vertalen uit {site}',

@@ -10,6 +10,10 @@ use yii\base\UserException;
 
 class DeepLProvider implements ProviderInterface
 {
+    /** Well under DeepL's 128 KiB request limit, leaving room for the other parameters. */
+    public const MAX_REQUEST_BYTES = 100_000;
+    public const MAX_TEXTS = 50;
+
     /**
      * @param ClientInterface|null $client Injected in tests; Craft's configured Guzzle client otherwise
      */
@@ -35,24 +39,57 @@ class DeepLProvider implements ProviderInterface
         if (!$texts) {
             return [];
         }
-        $keys = array_keys($texts);
-        $body = [
-            'text' => array_values($texts),
-            'target_lang' => $targetLang,
-        ];
-        if ($sourceLang) {
-            $body['source_lang'] = $sourceLang;
-        }
-        if ($html) {
-            $body['tag_handling'] = 'html';
-        }
+        $result = [];
+        foreach (self::chunk($texts) as $chunk) {
+            $keys = array_keys($chunk);
+            $body = [
+                'text' => array_values($chunk),
+                'target_lang' => $targetLang,
+            ];
+            if ($sourceLang) {
+                $body['source_lang'] = $sourceLang;
+            }
+            if ($html) {
+                $body['tag_handling'] = 'html';
+            }
 
-        $data = $this->request('POST', '/v2/translate', ['json' => $body]);
-        $out = array_column($data['translations'] ?? [], 'text');
-        if (count($out) !== count($keys)) {
-            throw new UserException(Msg::t('Unexpected response from DeepL.'));
+            $data = $this->request('POST', '/v2/translate', ['json' => $body]);
+            $out = array_column($data['translations'] ?? [], 'text');
+            if (count($out) !== count($keys)) {
+                throw new UserException(Msg::t('Unexpected response from DeepL.'));
+            }
+            $result += array_combine($keys, $out);
         }
-        return array_combine($keys, $out);
+        return $result;
+    }
+
+    /**
+     * Splits texts into requests DeepL accepts: it refuses request bodies over 128 KiB and documents a maximum of
+     * 50 texts per request. Keys and order are kept. A single text over the limit goes alone; DeepL then answers 413.
+     *
+     * @param array<array-key, string> $texts
+     * @return list<array<array-key, string>>
+     */
+    public static function chunk(array $texts, int $maxBytes = self::MAX_REQUEST_BYTES, int $maxTexts = self::MAX_TEXTS): array
+    {
+        $chunks = [];
+        $current = [];
+        $bytes = 0;
+        foreach ($texts as $key => $text) {
+            // JSON escaping can grow a text (quotes, slashes, control characters), so count the encoded size.
+            $size = strlen((string)json_encode($text, JSON_UNESCAPED_UNICODE)) + 1;
+            if ($current && ($bytes + $size > $maxBytes || count($current) >= $maxTexts)) {
+                $chunks[] = $current;
+                $current = [];
+                $bytes = 0;
+            }
+            $current[$key] = $text;
+            $bytes += $size;
+        }
+        if ($current) {
+            $chunks[] = $current;
+        }
+        return $chunks;
     }
 
     /**
@@ -65,16 +102,18 @@ class DeepLProvider implements ProviderInterface
         if (!$samples) {
             return $out;
         }
-        $data = $this->request('POST', '/v2/translate', ['json' => [
-            'text' => array_values($samples),
-            'target_lang' => $targetLang,
-        ]]);
-        $detected = array_column($data['translations'] ?? [], 'detected_source_language');
-        if (count($detected) !== count($samples)) {
-            return $out;
-        }
-        foreach (array_keys($samples) as $i => $key) {
-            $out[$key] = $detected[$i] ? strtoupper(explode('-', (string)$detected[$i])[0]) : null;
+        foreach (self::chunk($samples) as $chunk) {
+            $data = $this->request('POST', '/v2/translate', ['json' => [
+                'text' => array_values($chunk),
+                'target_lang' => $targetLang,
+            ]]);
+            $detected = array_column($data['translations'] ?? [], 'detected_source_language');
+            if (count($detected) !== count($chunk)) {
+                continue;
+            }
+            foreach (array_keys($chunk) as $i => $key) {
+                $out[$key] = $detected[$i] ? strtoupper(explode('-', (string)$detected[$i])[0]) : null;
+            }
         }
         return $out;
     }
@@ -99,7 +138,8 @@ class DeepLProvider implements ProviderInterface
         try {
             $response = ($this->client ?? Craft::createGuzzleClient())->request($method, $host . $path, $options + [
                 'headers' => ['Authorization' => "DeepL-Auth-Key $this->apiKey"],
-                'timeout' => 30,
+                // Long HTML can take DeepL a while; a page is split into several requests, each with its own timeout.
+                'timeout' => 60,
             ]);
         } catch (RequestException $e) {
             $status = $e->getResponse()?->getStatusCode();
@@ -107,6 +147,7 @@ class DeepLProvider implements ProviderInterface
                 403 => Msg::t('DeepL rejected the API key.'),
                 456 => Msg::t('DeepL quota for this month is used up.'),
                 429 => Msg::t('Too many requests to DeepL, try again in a moment.'),
+                413 => Msg::t('One of the texts is too long for DeepL.'),
                 default => $status
                     ? Msg::t('DeepL request failed ({status}).', ['status' => $status])
                     : Msg::t('DeepL request failed.'),
