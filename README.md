@@ -16,8 +16,12 @@ Status: proof of concept. Not for production use.
 - **Per field:** a globe button next to the field label translates it with one click (from the primary site, or the
   first other site). The field's "…" menu lists "Translate from {site}" for every source site. Always overwrites that field.
 - **Translate all:** a "Translate from {site}" button in the entry header translates every supported field,
-  including fields inside Matrix blocks (blocks view). Fields whose value already differs from the source are left alone.
-- Supported: entry titles, Plain Text, CKEditor (without nested entries), Matrix in blocks view.
+  including fields inside Matrix blocks and Matrix cards. Fields whose value already differs from the source are left alone.
+- Supported: entry titles, Plain Text, CKEditor (without nested entries), Matrix in blocks, cards and index view.
+- Matrix cards can't travel with the entry's form, so "Translate all" saves translated cards into the entry's
+  unsaved changes (its provisional draft), the same way Craft does when a card is edited in its side panel. The live
+  cards change only when the entry is saved. Inside a card only the card's own fields are translated, not Matrix
+  fields nested in it.
 - Languages come from each site's Language setting and are mapped to DeepL codes (e.g. `en` → `EN-GB`).
 
 ## Settings
@@ -35,7 +39,7 @@ ddev craft plugin/install quick-translate
 ```
 
 `dev/m261211_000000_seed_sandbox.php` is the content migration that creates the test setup
-(Dutch primary site, English site, a News section with text, CKEditor and Matrix fields, one Dutch entry).
+(Dutch primary site, English site, a News section with text, CKEditor and Matrix fields, one Dutch entry). `dev/m261211_000001_cards_matrix.php` adds a Matrix field in cards view.
 Copy it into the site's `migrations/` folder and run `ddev craft migrate/up --track=content`.
 It needs `craftcms/ckeditor` installed.
 

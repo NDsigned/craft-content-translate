@@ -74,6 +74,7 @@ class TranslateController extends Controller
         try {
             $jobs = $translator->collectJobs($element, $fromElement);
             $result = $translator->translateMany($jobs, !$overwrite);
+            $cards = $translator->saveCards($result['translated']);
         } catch (\Throwable $e) {
             Craft::warning('Translation failed: ' . $e->getMessage(), __METHOD__);
             return $this->asFailure($e->getMessage());
@@ -89,6 +90,10 @@ class TranslateController extends Controller
         }
         if ($failed) {
             $parts[] = Craft::t('quick-translate', '{num, plural, =1{1 field} other{# fields}} could not be translated.', ['num' => $failed]);
+        }
+
+        if ($cards['failed']) {
+            $parts[] = Craft::t('quick-translate', '{num, plural, =1{1 card} other{# cards}} could not be saved: {error}', ['num' => count($cards['failed']), 'error' => $cards['failed'][0]]);
         }
 
         return $this->asSuccess(implode(' ', $parts), [

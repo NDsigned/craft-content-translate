@@ -174,6 +174,10 @@
     $spinnerTarget.addClass('loading');
     Craft.cp.announce(Craft.t('app', 'Loading'));
     try {
+      // Translated cards are saved straight into the entry's provisional draft, so make sure it has one.
+      if (editor.$container.find('.nested-element-cards').length) {
+        await editor.ensureIsDraftOrRevision(false);
+      }
       const response = await Craft.sendActionRequest('POST', 'quick-translate/translate/all', {
         data: {
           elementId: editor.getDraftElementId($btn.data('element-id')),

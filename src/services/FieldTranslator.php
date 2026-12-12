@@ -2,7 +2,10 @@
 
 namespace quicktranslate\services;
 
+use Craft;
 use craft\base\ElementInterface;
+use craft\db\Table;
+use craft\helpers\Db;
 use craft\base\Field;
 use craft\elements\Entry;
 use craft\fieldlayoutelements\entries\EntryTitleField;
@@ -95,7 +98,12 @@ class FieldTranslator extends Component
      *
      * @return array<int, array{el: BaseField, from: ElementInterface, to: ElementInterface, root: string}>
      */
-    public function collectJobs(ElementInterface $to, ElementInterface $from, ?string $rootUid = null, int $depth = 0): array
+    /**
+     * @param array{nested: ElementInterface, owner: ElementInterface, field: Matrix}|null $card When collecting inside a
+     * Matrix card (cards/index view): the card and its owner. Card edits can't ride along with the owner's form, so
+     * they're saved into the owner's provisional draft afterwards by saveCards().
+     */
+    public function collectJobs(ElementInterface $to, ElementInterface $from, ?string $rootUid = null, int $depth = 0, ?array $card = null): array
     {
         $jobs = [];
         $layout = $to->getFieldLayout();
@@ -108,7 +116,7 @@ class FieldTranslator extends Component
             $root = $rootUid ?? $layoutElement->uid;
 
             if ($this->supports($layoutElement) && $this->isTranslatable($layoutElement, $to)) {
-                $jobs[] = $this->job($layoutElement, $from, $to, $root);
+                $jobs[] = $this->job($layoutElement, $from, $to, $root) + ['card' => $card];
                 continue;
             }
 
@@ -118,11 +126,15 @@ class FieldTranslator extends Component
                 } catch (\Throwable) {
                     continue;
                 }
-                if ($field instanceof Matrix && $field->viewMode === Matrix::VIEW_MODE_BLOCKS) {
+                // Inside a card we only translate the card's own fields: saving the card copies its nested
+                // entries from the database, which would drop in-memory translations further down.
+                if ($field instanceof Matrix && !$card) {
+                    $isCards = $field->viewMode !== Matrix::VIEW_MODE_BLOCKS;
                     foreach ($this->nestedEntries($to, $field) as $nested) {
                         $nestedFrom = $this->counterpart($nested, $from->siteId);
                         if ($nestedFrom) {
-                            array_push($jobs, ...$this->collectJobs($nested, $nestedFrom, $root, $depth + 1));
+                            $nestedCard = $isCards ? ['nested' => $nested, 'owner' => $to, 'field' => $field] : null;
+                            array_push($jobs, ...$this->collectJobs($nested, $nestedFrom, $root, $depth + 1, $nestedCard));
                         }
                     }
                 }
@@ -236,6 +248,108 @@ class FieldTranslator extends Component
      *
      * @return Entry[]
      */
+    /**
+     * Saves translated Matrix cards into their owner's provisional draft, the same way Craft does when a card is
+     * edited in its slideout: a card still shared with the live entry is duplicated into the draft (keeping a
+     * link to the live card via canonicalId), so the live card stays untouched until the entry is saved.
+     *
+     * @param array[] $jobs Translated jobs from translateMany()
+     * @return array{saved: int, failed: string[]}
+     */
+    public function saveCards(array $jobs): array
+    {
+        $cards = [];
+        foreach ($jobs as $job) {
+            if (!empty($job['card'])) {
+                $key = spl_object_id($job['card']['nested']);
+                $cards[$key] ??= $job['card'] + ['els' => []];
+                $cards[$key]['els'][] = $job['el'];
+            }
+        }
+
+        $saved = 0;
+        $failed = [];
+        $elements = Craft::$app->getElements();
+        $owners = [];
+
+        foreach ($cards as $card) {
+            /** @var Entry $nested */
+            $nested = $card['nested'];
+            $owner = $card['owner'];
+            try {
+                if (!$owner->getIsDerivative()) {
+                    throw new Exception('Cards can only be translated into unsaved changes or a draft.');
+                }
+                if ($nested->getPrimaryOwnerId() === $owner->id) {
+                    // Already this draft's own copy
+                    if (!$elements->saveElement($nested, false)) {
+                        throw new Exception(implode(' ', $nested->getFirstErrors()));
+                    }
+                } else {
+                    $transaction = Craft::$app->getDb()->beginTransaction();
+                    try {
+                        $copy = $elements->duplicateElement($nested, [
+                            'canonicalId' => $nested->getCanonicalId(),
+                            'primaryOwner' => $owner,
+                            'owner' => $owner,
+                            'propagating' => false,
+                            'resaving' => false,
+                            'sortOrder' => $nested->getSortOrder(),
+                        ]);
+                        // Stop sharing the live card with this draft
+                        Db::delete(Table::ELEMENTS_OWNERS, ['elementId' => $nested->id, 'ownerId' => $owner->id]);
+                        // Save the translations once more on the copy itself, so Craft records them as changes
+                        // against the live card; only recorded changes are carried over when the entry is saved.
+                        foreach ($card['els'] as $layoutElement) {
+                            $copy->setOwner($owner);
+                            if ($layoutElement instanceof CustomField) {
+                                $handle = $layoutElement->getField()->handle;
+                                $copy->setFieldValue($handle, $nested->getFieldValue($handle));
+                            } else {
+                                $copy->title = $nested->title;
+                            }
+                        }
+                        if (!$elements->saveElement($copy, false)) {
+                            throw new Exception(implode(' ', $copy->getFirstErrors()));
+                        }
+                        $transaction->commit();
+                    } catch (\Throwable $e) {
+                        $transaction->rollBack();
+                        throw $e;
+                    }
+                }
+                $saved++;
+                $owners[spl_object_id($owner) . ':' . $card['field']->handle] = [$owner, $card['field']->handle];
+            } catch (\Throwable $e) {
+                Craft::warning('Could not save translated card: ' . $e->getMessage(), __METHOD__);
+                $failed[] = $e->getMessage();
+            }
+        }
+
+        // Make the owners load their cards fresh, so the re-rendered field shows the draft copies
+        // and record the Matrix field as changed on the draft (as Craft does when the owner is saved with it dirty),
+        // otherwise saving the entry keeps the live cards and drops the copies.
+        $userId = Craft::$app->getUser()->getId();
+        $now = Db::prepareDateForDb(new \DateTime());
+        foreach ($owners as [$owner, $handle]) {
+            $field = $owner->getFieldLayout()?->getFieldByHandle($handle);
+            if ($field) {
+                Db::upsert(Table::CHANGEDFIELDS, [
+                    'elementId' => $owner->id,
+                    'siteId' => $owner->siteId,
+                    'fieldId' => $field->id,
+                    'layoutElementUid' => $field->layoutElement->uid,
+                    'dateUpdated' => $now,
+                    'propagated' => false,
+                    'userId' => $userId,
+                ]);
+            }
+            $owner->setFieldValue($handle, null);
+        }
+
+        return ['saved' => $saved, 'failed' => $failed];
+    }
+
     private function nestedEntries(ElementInterface $owner, Matrix $field): array
     {
         if ($owner->hasEagerLoadedElements($field->handle)) {
