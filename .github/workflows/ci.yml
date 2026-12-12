@@ -96,10 +96,15 @@ jobs:
           composer config prefer-stable true
           composer config platform.php "${{ matrix.php }}"
           if [ "${{ matrix.craft }}" != "latest" ]; then
+            # Old Craft versions have published security advisories, which Composer refuses by default.
+            # This only affects the throwaway test project: it checks the plugin still works on that version.
+            composer config policy.advisories.block false
+            composer config audit.block-insecure false
             composer require "craftcms/cms:${{ matrix.craft }}" --no-interaction --no-progress --no-scripts -W
           fi
           composer require "ndsigned/craft-content-translate:@dev" craftcms/ckeditor --no-interaction --no-progress -W
-          composer show craftcms/cms craftcms/ckeditor | grep -E "^(name|versions)" 
+          composer show craftcms/cms | grep -E "^versions"
+          composer show craftcms/ckeditor | grep -E "^versions"
           composer require --dev "phpunit/phpunit:^10.5" --no-interaction --no-progress
           cat > .env <<ENV
           CRAFT_APP_ID=ci
