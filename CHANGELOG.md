@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Error messages shown in the editor only contain plugin messages; unexpected errors show a general message and are written to the log.
+- The settings page's Test key button only sends values that look like a DeepL key.
 - The plugin's labels and messages follow each user's control panel language, with Dutch, German and French translations.
 - CKEditor fields with nested entries are translated: the surrounding text in one piece, and each nested entry as a translated copy in the target site.
 - Settings screen: a Test button that checks the DeepL key and shows this month's usage (also shown when the page opens), and a Languages table with each site's automatic DeepL language and an optional override.
