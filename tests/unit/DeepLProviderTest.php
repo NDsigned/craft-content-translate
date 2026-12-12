@@ -103,6 +103,29 @@ class DeepLProviderTest extends TestCase
         $provider->translate(['a' => 'x', 'b' => 'y'], 'NL', 'EN-GB', false);
     }
 
+    public function testDetectSendsShortSamplesWithoutSourceLanguage(): void
+    {
+        $provider = $this->provider('k:fx', [$this->json(['translations' => [
+            ['text' => 'x', 'detected_source_language' => 'EN'],
+            ['text' => 'y', 'detected_source_language' => 'de'],
+        ]])]);
+
+        $result = $provider->detect(['a' => str_repeat('Hello world. ', 50), 'b' => '', 'c' => 'Guten Tag'], 'DE');
+
+        $this->assertSame(['a' => 'EN', 'b' => null, 'c' => 'DE'], $result);
+        $body = json_decode((string)$this->history[0]['request']->getBody(), true);
+        $this->assertArrayNotHasKey('source_lang', $body);
+        $this->assertCount(2, $body['text'], 'empty texts are not sent');
+        $this->assertSame(200, mb_strlen($body['text'][0]));
+    }
+
+    public function testDetectWithOnlyEmptyTextsMakesNoRequest(): void
+    {
+        $provider = $this->provider('k:fx', []);
+        $this->assertSame([0 => null], $provider->detect([' '], 'DE'));
+        $this->assertSame([], $this->history);
+    }
+
     public function testUsage(): void
     {
         $provider = $this->provider('abc:fx', [$this->json(['character_count' => 3042, 'character_limit' => 1000000])]);

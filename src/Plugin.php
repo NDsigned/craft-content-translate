@@ -239,6 +239,7 @@ class Plugin extends BasePlugin
             'settings' => $this->getSettings(),
             'languages' => $this->languages,
             'sites' => Craft::$app->getSites()->getAllSites(),
+            'excludableFields' => $this->fieldTranslator->excludableFields(),
         ]);
     }
 }

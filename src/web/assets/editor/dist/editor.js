@@ -1,5 +1,32 @@
 /* Content Translate: per-field translate (globe button + "Translate from {site}" menu items) and "Translate all". */
 (function ($) {
+  // A Content Block's editor watches its own inputs and asks Craft to refresh its layout when they change. Craft
+  // keeps no handle to it, so when a translated field replaces the old one, the old editor can't be stopped and
+  // may send one last refresh for a block that's no longer on the page (a 400 in the console). An editor whose
+  // container left the page has nothing to refresh, so skip it.
+  if (Craft.ContentBlockEditor && !Craft.ContentBlockEditor.prototype.__ctGuarded) {
+    const updateFieldLayout = Craft.ContentBlockEditor.prototype.updateFieldLayout;
+    Craft.ContentBlockEditor.prototype.updateFieldLayout = function (...args) {
+      if (this.$container && this.$container[0] && !this.$container[0].isConnected) {
+        return Promise.resolve();
+      }
+      // A block the plugin redrew can be copied into the unsaved changes without Craft reporting the copy's ID
+      // to the page. Until it does, a refresh would ask for the block under its old ID; skip it (the edit itself
+      // is saved normally, and the next refresh after Craft reports the copy goes through).
+      const editor = this.$container && this.$container.closest('form').data('elementEditor');
+      if (editor && this.$container.closest('[data-ct-rendered]').length) {
+        const ownerIsDraft = !!editor.settings.draftId
+          || String(editor.getDraftElementId(this.settings.ownerId)) !== String(this.settings.ownerId);
+        const blockMapped = String(editor.getDraftElementId(this.settings.elementId)) !== String(this.settings.elementId);
+        if (ownerIsDraft && !blockMapped) {
+          return Promise.resolve();
+        }
+      }
+      return updateFieldLayout.apply(this, args);
+    };
+    Craft.ContentBlockEditor.prototype.__ctGuarded = true;
+  }
+
   function findEditor($field) {
     let editor = null;
     $field.parents().each(function () {
@@ -32,8 +59,27 @@
   // Swap a field for its re-rendered version. Craft moves each field's action menu out of the field when it
   // initialises it, so remove the old menus too, or they pile up in the page.
   function replaceField($old, $new) {
+    // Stop the old field's Matrix inputs first. Their entries watch their own inputs; once the old field is
+    // removed (and editors inside it tear down), those watchers would send layout requests for entries that are
+    // no longer on the page. destroy() also stops the entries and their watchers.
+    $old.find('*').addBack().each((i, el) => {
+      for (const key of ['matrix', 'entry']) {
+        const instance = $.data(el, key);
+        if (instance && typeof instance.destroy === 'function') {
+          try {
+            instance.destroy();
+          } catch (e) {
+            // already destroyed along with its Matrix input
+          }
+          $.removeData(el, key);
+        }
+      }
+    });
     const menuIds = $old.find('[aria-controls]').map((i, el) => el.getAttribute('aria-controls')).get();
     $old.find('[aria-controls]').each((i, el) => $(el).data('disclosureMenu')?.destroy?.());
+    // Mark the new field and the fields around it (a Content Block the field sits in) as redrawn by the plugin.
+    $new.attr('data-ct-rendered', '');
+    $old.parents('.field').attr('data-ct-rendered', '');
     $old.replaceWith($new);
     menuIds.forEach((id) => {
       const menu = document.getElementById(id);
@@ -41,6 +87,28 @@
         menu.remove();
       }
     });
+  }
+
+  // Translations go into the entry's unsaved changes. Create those first, so the fields we draw already belong to
+  // the draft: Craft's own scripts (e.g. Matrix layout refreshes) then map nested entries to their draft copies.
+  async function ensureDraft(editor) {
+    if (editor.settings.canCreateDrafts && !editor.settings.draftId && !editor.settings.revisionId) {
+      await editor.ensureIsDraftOrRevision(false);
+    }
+  }
+
+  // Save the translations into the unsaved changes right away instead of waiting for the autosave timer. The save
+  // gives changed nested entries their draft copies and tells Craft's Matrix inputs about them, so edits made
+  // straight after translating refer to the right entries.
+  async function saveNow(editor) {
+    if (!editor.settings.canCreateDrafts || editor.settings.revisionId) {
+      return;
+    }
+    try {
+      await editor.saveDraft();
+    } catch (e) {
+      // The regular autosave will pick the changes up.
+    }
   }
 
   async function translateField($field, $source) {
@@ -56,6 +124,7 @@
     $field.addClass('ct-loading');
     Craft.cp.announce(Craft.t('app', 'Loading'));
     try {
+      await ensureDraft(editor);
       const response = await Craft.sendActionRequest('POST', 'content-translate/translate/field', {
         data: {
           elementId: editor.getDraftElementId($source.data('element-id')),
@@ -72,6 +141,7 @@
       await Craft.appendHeadHtml(headHtml);
       await Craft.appendBodyHtml(bodyHtml);
       Craft.initUiElements($newField);
+      await saveNow(editor);
       Craft.cp.displaySuccess(message);
     } catch (e) {
       Craft.cp.displayError(e?.response?.data?.message || Craft.t('content-translate', 'Translation failed.'));
@@ -200,10 +270,8 @@
     $spinnerTarget.addClass('loading');
     Craft.cp.announce(Craft.t('app', 'Loading'));
     try {
-      // Translated cards are saved straight into the entry's provisional draft, so make sure it has one.
-      if (editor.$container.find('.nested-element-cards').length) {
-        await editor.ensureIsDraftOrRevision(false);
-      }
+      // Also needed for cards: translated cards are saved straight into the entry's unsaved changes.
+      await ensureDraft(editor);
       const response = await Craft.sendActionRequest('POST', 'content-translate/translate/all', {
         data: {
           elementId: editor.getDraftElementId(elementId),
@@ -231,6 +299,9 @@
       await Craft.appendHeadHtml(headHtml);
       await Craft.appendBodyHtml(bodyHtml);
       $replaced.forEach(($f) => Craft.initUiElements($f));
+      if (translated) {
+        await saveNow(editor);
+      }
       (translated ? Craft.cp.displaySuccess : Craft.cp.displayNotice).call(Craft.cp, message);
     } catch (e) {
       Craft.cp.displayError(e?.response?.data?.message || Craft.t('content-translate', 'Translation failed.'));

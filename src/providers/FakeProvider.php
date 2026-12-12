@@ -18,4 +18,14 @@ class FakeProvider implements ProviderInterface
             return $tag . $text;
         }, $texts);
     }
+
+    /**
+     * Recognises its own marker ("[DE] …"); anything else is unknown.
+     */
+    public function detect(array $texts, string $targetLang): array
+    {
+        return array_map(function(string $text) {
+            return preg_match('/^\s*\[([A-Za-z]{2,3})(?:-[A-Za-z]+)?\]/', $text, $m) ? strtoupper($m[1]) : null;
+        }, $texts);
+    }
 }

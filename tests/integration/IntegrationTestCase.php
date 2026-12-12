@@ -36,9 +36,10 @@ abstract class IntegrationTestCase extends TestCase
         $this->assertNotNull($plugin, 'The plugin is not installed in this Craft project.');
 
         $settings = $plugin->getSettings();
-        $this->originalSettings = ['apiKey' => $settings->apiKey, 'languageOverrides' => $settings->languageOverrides];
+        $this->originalSettings = ['apiKey' => $settings->apiKey, 'languageOverrides' => $settings->languageOverrides, 'excludedFields' => $settings->excludedFields];
         $settings->apiKey = '';
         $settings->languageOverrides = [];
+        $settings->excludedFields = [];
 
         $this->translator = $plugin->fieldTranslator;
         $this->nl = Craft::$app->getSites()->getSiteByHandle('nl');
@@ -68,6 +69,7 @@ abstract class IntegrationTestCase extends TestCase
         $settings = Plugin::getInstance()->getSettings();
         $settings->apiKey = $this->originalSettings['apiKey'];
         $settings->languageOverrides = $this->originalSettings['languageOverrides'];
+        $settings->excludedFields = $this->originalSettings['excludedFields'];
         parent::tearDown();
     }
 

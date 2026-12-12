@@ -12,8 +12,9 @@ Craft and a translation website.
 - **One click per field.** A globe button next to the field label translates that field from your primary site.
   The field's action menu offers every other site as a source too.
 - **Translate the whole entry.** One button in the editor header fills every translatable field at once, including
-  fields inside Matrix blocks and cards. Fields you already translated are left alone, so you can safely run it again
-  after adding new content.
+  fields inside Matrix blocks, cards and Content Blocks. Fields you already translated are left alone, so you can safely
+  run it again after adding new content. Old leftovers still in the source language are picked up too.
+- **Names stay names.** Mark fields such as ship, product or brand names as "Don't translate" and they're skipped.
 - **Review before you publish.** Nothing is saved until you press Save. Translations show up as Craft's normal unsaved
   changes, ready to review, edit or discard.
 - **Keeps your formatting.** Headings, bold, links and lists in CKEditor survive translation, and CKEditor's nested
@@ -35,6 +36,7 @@ Craft and a translation website.
 | CKEditor, including nested entries | Yes | Yes |
 | Matrix (blocks view) | Fields inside each block | Yes |
 | Matrix (cards and index view) | In the card's side panel | Yes |
+| Content Block | Fields inside the block | Yes |
 
 Fields that aren't translated per site (Translation Method "Not translatable") never get a Translate button, because
 changing them would change every site.
@@ -66,6 +68,7 @@ php craft plugin/install content-translate
 2. Go to **Settings → Plugins → Content Translate** and enter `$DEEPL_API_KEY` in the key field. Click **Test key**
    to check the connection and see this month's usage.
 3. Check the **Languages** table. Each site should show the DeepL language you expect.
+4. Optionally tick fields under **Don't translate**, such as names of people, ships, products or brands.
 
 Without a key the plugin uses a test translator that only adds the language code in front of the text, so you can try
 the workflow before signing up with DeepL.

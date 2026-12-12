@@ -59,6 +59,25 @@
   </tbody>
 </table>
 
+<hr>
+
+<h2>{{ 'Don’t translate'|t('content-translate') }}</h2>
+<p class="light">
+  {{ 'Tick fields that should never be translated, such as names of people, ships, products or brands. They get no translate button, and “Translate all” leaves them alone.'|t('content-translate') }}
+</p>
+
+{% if excludableFields %}
+  <div class="ct-excluded">
+    {{ forms.checkboxGroup({
+      name: 'excludedFields',
+      options: excludableFields|map(f => {label: f.name ~ ' (' ~ f.handle ~ ')', value: f.uid}),
+      values: settings.excludedFields,
+    }) }}
+  </div>
+{% else %}
+  <p class="light">{{ 'There are no text fields yet.'|t('content-translate') }}</p>
+{% endif %}
+
 {% css %}
   .ct-test-key { margin: -12px 0 8px; align-items: center; }
   .ct-test-key p { margin: 0; }
@@ -68,6 +87,8 @@
   .ct-usage-bar { height: 100%; width: 0; background: var(--link-color, #0b69a3); transition: width .3s; }
   .ct-usage.high .ct-usage-bar { background: var(--error-color, #cf1124); }
   .ct-languages select { max-width: 260px; }
+  .ct-excluded { columns: 2 280px; column-gap: 24px; max-width: 900px; }
+  .ct-excluded > div { break-inside: avoid; }
 {% endcss %}
 
 {% js %}

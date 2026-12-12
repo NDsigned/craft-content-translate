@@ -43,4 +43,7 @@ return [
     '{num, plural, =1{1 field was} other{# fields were}} already translated and left alone.' => '{num, plural, =1{1 Feld war} other{# Felder waren}} bereits übersetzt und {num, plural, =1{wurde} other{wurden}} nicht verändert.',
     '{num, plural, =1{1 field} other{# fields}} could not be translated.' => '{num, plural, =1{1 Feld konnte} other{# Felder konnten}} nicht übersetzt werden.',
     'This doesn’t look like a DeepL API key.' => 'Das sieht nicht wie ein DeepL-API-Schlüssel aus.',
+    'Don’t translate' => 'Nicht übersetzen',
+    'Tick fields that should never be translated, such as names of people, ships, products or brands. They get no translate button, and “Translate all” leaves them alone.' => 'Markieren Sie Felder, die nie übersetzt werden sollen, etwa Namen von Personen, Schiffen, Produkten oder Marken. Sie erhalten keine Übersetzen-Schaltfläche, und „Alles übersetzen“ lässt sie unverändert.',
+    'There are no text fields yet.' => 'Es gibt noch keine Textfelder.',
 ];

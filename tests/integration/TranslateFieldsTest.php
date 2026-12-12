@@ -2,6 +2,9 @@
 
 namespace ndsigned\contenttranslate\tests\integration;
 
+use Craft;
+use ndsigned\contenttranslate\Plugin;
+
 class TranslateFieldsTest extends IntegrationTestCase
 {
     public function testTranslateAllFillsTranslatableFieldsOnly(): void
@@ -40,6 +43,37 @@ class TranslateFieldsTest extends IntegrationTestCase
         $this->assertCount(3, $result['translated']);
         $this->assertCount(1, $result['skipped']);
         $this->assertSame('dinner at 6 pm', $en->time);
+    }
+
+    public function testLeftoversInTheSourceLanguageAreTranslated(): void
+    {
+        $nl = $this->createNews();
+        $en = $this->inSite($nl->id, $this->en);
+        // Differs from the Dutch source but is still Dutch (the test translator detects its own "[NL]" marker)
+        $en->time = '[NL] diner om 18:00';
+        // Differs and is English: left alone
+        $en->summary = '[EN] An evening of music.';
+
+        $result = $this->translator->translateMany($this->translator->collectJobs($en, $nl), true);
+
+        $this->assertCount(3, $result['translated'], 'title, body and the Dutch leftover in time');
+        $this->assertCount(1, $result['skipped']);
+        $this->assertSame('[EN-GB] diner 18:00', $en->time);
+        $this->assertSame('[EN] An evening of music.', $en->summary);
+    }
+
+    public function testExcludedFieldsAreNeverTranslated(): void
+    {
+        Plugin::getInstance()->getSettings()->excludedFields = [Craft::$app->getFields()->getFieldByHandle('time')->uid];
+        $nl = $this->createNews();
+        $en = $this->inSite($nl->id, $this->en);
+
+        $result = $this->translator->translateMany($this->translator->collectJobs($en, $nl), false);
+
+        $this->assertCount(3, $result['translated'], 'title, summary, body');
+        $this->assertSame('diner 18:00', $en->time);
+        $layoutElement = array_values(array_filter($en->getFieldLayout()->getCustomFieldElements(), fn($el) => $el->attribute() === 'time'))[0];
+        $this->assertFalse($this->translator->supports($layoutElement), 'no globe or menu item either');
     }
 
     public function testOverwriteTranslatesEverything(): void

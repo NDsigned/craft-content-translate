@@ -5,6 +5,7 @@ namespace ndsigned\contenttranslate\services;
 use Craft;
 use craft\base\ElementInterface;
 use craft\base\Field;
+use craft\base\FieldInterface;
 use craft\ckeditor\data\Entry as EntryChunk;
 use craft\ckeditor\Field as CkeditorField;
 use craft\db\Table;
@@ -14,6 +15,7 @@ use craft\fieldlayoutelements\BaseField;
 use craft\fieldlayoutelements\CustomField;
 use craft\fieldlayoutelements\entries\EntryTitleField;
 use craft\fieldlayoutelements\TitleField;
+use craft\fields\ContentBlock as ContentBlockField;
 use craft\fields\Matrix;
 use craft\fields\PlainText;
 use craft\helpers\Db;
@@ -50,7 +52,22 @@ class FieldTranslator extends Component
         } catch (\Throwable) {
             return false;
         }
+        if (Plugin::getInstance()->getSettings()->isExcluded($field->uid)) {
+            return false;
+        }
         return $field instanceof PlainText || $field instanceof CkeditorField;
+    }
+
+    /**
+     * Fields an admin can mark as "don't translate" in the plugin settings.
+     *
+     * @return FieldInterface[] sorted by name
+     */
+    public function excludableFields(): array
+    {
+        $fields = array_filter(Craft::$app->getFields()->getAllFields(), fn($f) => $f instanceof PlainText || $f instanceof CkeditorField);
+        usort($fields, fn($a, $b) => strcasecmp((string)$a->name, (string)$b->name));
+        return array_values($fields);
     }
 
     /**
@@ -129,6 +146,15 @@ class FieldTranslator extends Component
                 } catch (\Throwable) {
                     continue;
                 }
+                // A Content Block is one nested element with its own fields, edited inline with the owner.
+                if ($field instanceof ContentBlockField && !$card) {
+                    $block = $to->getFieldValue($field->handle);
+                    $blockFrom = $from->getFieldValue($field->handle);
+                    if ($block instanceof ElementInterface && $blockFrom instanceof ElementInterface) {
+                        array_push($jobs, ...$this->collectJobs($block, $blockFrom, $root, $depth + 1));
+                    }
+                    continue;
+                }
                 // Inside a card we only translate the card's own fields: saving the card copies its nested
                 // entries from the database, which would drop in-memory translations further down.
                 if ($field instanceof Matrix && !$card) {
@@ -180,6 +206,7 @@ class FieldTranslator extends Component
 
         $batches = ['plain' => [], 'html' => []];
         $sources = [];
+        $maybeTranslated = [];
         foreach ($jobs as $i => $job) {
             try {
                 $src = $this->extract($job['el'], $job['from']);
@@ -193,15 +220,27 @@ class FieldTranslator extends Component
             if ($onlyUntranslated) {
                 $current = $this->extract($job['el'], $job['to']);
                 if ($current !== null && trim(strip_tags($current['text'])) !== '' && $current['text'] !== $src['text']) {
-                    $result['skipped'][] = $job;
-                    continue;
+                    // Looks translated; checked below in case it's still in the source language
+                    $maybeTranslated[$i] = $this->plainText($current['text']);
                 }
             }
-            $batches[$src['html'] ? 'html' : 'plain'][$i] = $src['text'];
             $sources[$i] = $src;
         }
 
         $provider = $this->provider();
+        if ($maybeTranslated) {
+            $leftovers = $this->leftovers($provider, $maybeTranslated, (string)$source, $target);
+            foreach (array_keys($maybeTranslated) as $i) {
+                if (!in_array($i, $leftovers, true)) {
+                    $result['skipped'][] = $jobs[$i];
+                    unset($sources[$i]);
+                }
+            }
+        }
+        foreach ($sources as $i => $src) {
+            $batches[$src['html'] ? 'html' : 'plain'][$i] = $src['text'];
+        }
+
         foreach ($batches as $kind => $texts) {
             if (!$texts) {
                 continue;
@@ -226,6 +265,34 @@ class FieldTranslator extends Component
      * still "automatic": empty, a temporary draft slug, the source site's slug, or the slug of the previous title.
      * A slug someone wrote by hand is left alone. Returns the new slug, or null when nothing changed.
      */
+    /**
+     * Of the fields that differ from the source, which are still written in the source language (left over from
+     * before, e.g. an English text on the German site that was edited but never translated).
+     *
+     * @param array<int,string> $texts plain text keyed by job index
+     * @return int[] job indexes to translate after all
+     */
+    private function leftovers(ProviderInterface $provider, array $texts, string $source, string $target): array
+    {
+        $sourceLang = strtoupper(explode('-', $source)[0]);
+        $targetLang = strtoupper(explode('-', $target)[0]);
+        if ($sourceLang === '' || $sourceLang === $targetLang) {
+            return [];
+        }
+        try {
+            $detected = $provider->detect($texts, $target);
+        } catch (\Throwable $e) {
+            Craft::warning('Language detection failed: ' . $e->getMessage(), __METHOD__);
+            return [];
+        }
+        return array_keys(array_filter($detected, fn(?string $lang) => $lang === $sourceLang));
+    }
+
+    private function plainText(string $text): string
+    {
+        return trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5)) ?? '');
+    }
+
     public function syncSlug(ElementInterface $to, ElementInterface $from, string $previousTitle): ?string
     {
         if ((string)$to->title === $previousTitle) {

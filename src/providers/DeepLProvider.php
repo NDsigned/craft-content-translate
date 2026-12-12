@@ -56,6 +56,30 @@ class DeepLProvider implements ProviderInterface
     }
 
     /**
+     * Uses DeepL's own language detection on the first 200 characters of each text, so it costs little.
+     */
+    public function detect(array $texts, string $targetLang): array
+    {
+        $samples = array_filter(array_map(fn(string $t) => mb_substr(trim($t), 0, 200), $texts), fn(string $t) => $t !== '');
+        $out = array_fill_keys(array_keys($texts), null);
+        if (!$samples) {
+            return $out;
+        }
+        $data = $this->request('POST', '/v2/translate', ['json' => [
+            'text' => array_values($samples),
+            'target_lang' => $targetLang,
+        ]]);
+        $detected = array_column($data['translations'] ?? [], 'detected_source_language');
+        if (count($detected) !== count($samples)) {
+            return $out;
+        }
+        foreach (array_keys($samples) as $i => $key) {
+            $out[$key] = $detected[$i] ? strtoupper(explode('-', (string)$detected[$i])[0]) : null;
+        }
+        return $out;
+    }
+
+    /**
      * Characters used and allowed in the current billing period.
      * @return array{used: int, limit: int|null, free: bool}
      */
