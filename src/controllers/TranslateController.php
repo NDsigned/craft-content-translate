@@ -168,7 +168,7 @@ class TranslateController extends Controller
         foreach ($jobs as $job) {
             $roots[$job['root']] ??= $layout?->getElementByUid($job['root']);
         }
-        return array_values(array_filter($roots));
+        return array_values(array_filter($roots, fn($el) => $el instanceof BaseField));
     }
 
     /**

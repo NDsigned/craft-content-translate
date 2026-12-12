@@ -57,3 +57,26 @@ It needs `craftcms/ckeditor` installed.
 `TranslateController` follows Craft's own `elements/copy-values-from-site` action: it loads the element
 (or the user's provisional draft), translates the source-site value, sets it on the element in memory and
 returns the re-rendered field HTML. The element editor swaps the field in and autosaves it as unsaved changes.
+
+## Tests
+
+Unit tests, code style and static analysis run in the plugin folder, with its own dev dependencies:
+
+```bash
+composer install
+composer test        # unit tests (no Craft install or database needed)
+composer phpstan     # static analysis
+composer check-cs    # code style (composer fix-cs to fix)
+```
+
+Integration tests run inside a Craft project that has the plugin installed and the `dev/` seed migrations applied
+(the sandbox). They use the test translator, create their own entries and delete them afterwards. From the project
+root:
+
+```bash
+vendor/bin/phpunit -c plugins/quick-translate/tests/integration/phpunit.xml
+```
+
+In DDEV: `ddev exec vendor/bin/phpunit -c plugins/quick-translate/tests/integration/phpunit.xml`.
+GitHub Actions runs all of it on every push (`.github/workflows/ci.yml`), building a fresh Craft project with MySQL
+for the integration tests.

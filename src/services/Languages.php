@@ -2,61 +2,31 @@
 
 namespace quicktranslate\services;
 
+use Craft;
 use craft\models\Site;
 use quicktranslate\Plugin;
+use quicktranslate\support\LanguageMap;
 use yii\base\Component;
 
 /**
- * Maps a Craft site's language (e.g. "en-GB", "nl", "pt-BR") to DeepL language codes.
+ * Maps a Craft site's language to DeepL language codes, honouring the per-site overrides in the settings.
  */
 class Languages extends Component
 {
-    /** DeepL target codes that carry a regional variant. */
-    private const VARIANTS = ['EN-GB', 'EN-US', 'PT-BR', 'PT-PT', 'ES-419', 'ZH-HANS', 'ZH-HANT'];
-
-    /** Default variant when the site has none, or one DeepL doesn't know. */
-    private const DEFAULT_VARIANT = ['EN' => 'EN-GB', 'PT' => 'PT-PT', 'ZH' => 'ZH-HANS'];
-
-    private const TARGETS = [
-        'AR', 'BG', 'CS', 'DA', 'DE', 'EL', 'ES', 'ET', 'FI', 'FR', 'HE', 'HU', 'ID', 'IT', 'JA', 'KO',
-        'LT', 'LV', 'NB', 'NL', 'PL', 'RO', 'RU', 'SK', 'SL', 'SV', 'TH', 'TR', 'UK', 'VI',
-    ];
-
-    private const ALIASES = ['NO' => 'NB', 'NN' => 'NB', 'IW' => 'HE'];
-
     public function sourceCode(Site $site): string
     {
-        // DeepL source codes have no regional variant (EN, not EN-GB)
-        return $this->base($this->targetCode($site) ?? $site->language);
+        return LanguageMap::source($site->language, $this->override($site));
     }
 
     public function targetCode(Site $site): ?string
     {
-        $override = Plugin::getInstance()->getSettings()->languageOverrides[$site->handle] ?? null;
-        if ($override && in_array(strtoupper($override), $this->allTargets(), true)) {
-            return strtoupper($override);
-        }
-        return $this->autoTargetCode($site);
+        return LanguageMap::target($site->language, $this->override($site));
     }
 
     /** The DeepL target code picked from the site's language alone, ignoring overrides. */
     public function autoTargetCode(Site $site): ?string
     {
-        $full = strtoupper(str_replace('_', '-', $site->language));
-        if (in_array($full, self::VARIANTS, true)) {
-            return $full;
-        }
-        if ($full === 'ZH-TW' || $full === 'ZH-HK') {
-            return 'ZH-HANT';
-        }
-        $base = $this->base($site->language);
-        if (isset(self::DEFAULT_VARIANT[$base])) {
-            return self::DEFAULT_VARIANT[$base];
-        }
-        if (str_starts_with($full, 'ES-') && $full !== 'ES-ES') {
-            return 'ES-419';
-        }
-        return in_array($base, self::TARGETS, true) ? $base : null;
+        return LanguageMap::autoTarget($site->language);
     }
 
     /** Same target language = nothing to translate (e.g. two regional sites both in nl). */
@@ -72,7 +42,7 @@ class Languages extends Component
     public function targetOptions(): array
     {
         $options = [];
-        foreach ($this->allTargets() as $code) {
+        foreach (LanguageMap::allTargets() as $code) {
             $options[$code] = $this->label($code) . " ($code)";
         }
         asort($options);
@@ -81,27 +51,15 @@ class Languages extends Component
 
     public function label(string $code): string
     {
-        $locale = match ($code) {
-            'ZH-HANS' => 'zh-Hans', 'ZH-HANT' => 'zh-Hant', 'ES-419' => 'es-419',
-            default => strtolower($code),
-        };
         try {
-            return \Craft::$app->getI18n()->getLocaleById($locale)->getDisplayName(\Craft::$app->language);
+            return Craft::$app->getI18n()->getLocaleById(LanguageMap::localeId($code))->getDisplayName(Craft::$app->language);
         } catch (\Throwable) {
             return $code;
         }
     }
 
-    /** @return string[] */
-    private function allTargets(): array
+    private function override(Site $site): ?string
     {
-        $bases = array_diff(self::TARGETS, array_keys(self::DEFAULT_VARIANT));
-        return array_merge($bases, self::VARIANTS);
-    }
-
-    private function base(string $language): string
-    {
-        $base = strtoupper(explode('-', str_replace('_', '-', $language))[0]);
-        return self::ALIASES[$base] ?? $base;
+        return Plugin::getInstance()->getSettings()->languageOverrides[$site->handle] ?? null;
     }
 }

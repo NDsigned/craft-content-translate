@@ -4,24 +4,26 @@ namespace quicktranslate\services;
 
 use Craft;
 use craft\base\ElementInterface;
-use craft\db\Table;
-use craft\helpers\Db;
 use craft\base\Field;
-use craft\elements\Entry;
-use craft\fieldlayoutelements\entries\EntryTitleField;
 use craft\ckeditor\data\Entry as EntryChunk;
 use craft\ckeditor\Field as CkeditorField;
+use craft\db\Table;
+use craft\elements\db\EntryQuery;
+use craft\elements\Entry;
 use craft\fieldlayoutelements\BaseField;
 use craft\fieldlayoutelements\CustomField;
+use craft\fieldlayoutelements\entries\EntryTitleField;
 use craft\fieldlayoutelements\TitleField;
-use craft\elements\db\EntryQuery;
 use craft\fields\Matrix;
 use craft\fields\PlainText;
+use craft\helpers\Db;
 use craft\helpers\ElementHelper;
 use quicktranslate\Plugin;
 use quicktranslate\providers\DeepLProvider;
 use quicktranslate\providers\FakeProvider;
 use quicktranslate\providers\ProviderInterface;
+use quicktranslate\support\EntryPlaceholders;
+use quicktranslate\support\SlugRule;
 use yii\base\Component;
 use yii\base\Exception;
 
@@ -225,7 +227,7 @@ class FieldTranslator extends Component
      */
     public function syncSlug(ElementInterface $to, ElementInterface $from, string $previousTitle): ?string
     {
-        if (!property_exists($to, 'slug') || (string)$to->title === $previousTitle) {
+        if ((string)$to->title === $previousTitle) {
             return null;
         }
         if ($to instanceof Entry && $to->getType()->slugTranslationMethod === Field::TRANSLATION_METHOD_NONE) {
@@ -234,11 +236,7 @@ class FieldTranslator extends Component
 
         $language = $to->getSite()->language;
         $current = (string)$to->slug;
-        $automatic = $current === ''
-            || str_starts_with($current, '__temp_')
-            || $current === (string)$from->slug
-            || $current === ElementHelper::generateSlug($previousTitle, null, $language);
-        if (!$automatic) {
+        if (!SlugRule::isAutomatic($current, (string)$from->slug, ElementHelper::generateSlug($previousTitle, null, $language))) {
             return null;
         }
 
@@ -250,11 +248,6 @@ class FieldTranslator extends Component
         return $slug;
     }
 
-    /**
-     * The nested entries a blocks-view Matrix input would render, as objects we can modify.
-     *
-     * @return Entry[]
-     */
     /**
      * Saves translated Matrix cards into their owner's provisional draft, the same way Craft does when a card is
      * edited in its slideout: a card still shared with the live entry is duplicated into the draft (keeping a
@@ -357,6 +350,11 @@ class FieldTranslator extends Component
         return ['saved' => $saved, 'failed' => $failed];
     }
 
+    /**
+     * The nested entries a Matrix input would render, as objects we can modify.
+     *
+     * @return ElementInterface[]
+     */
     private function nestedEntries(ElementInterface $owner, Matrix $field): array
     {
         if ($owner->hasEagerLoadedElements($field->handle)) {
@@ -393,7 +391,7 @@ class FieldTranslator extends Component
     }
 
     /**
-     * @return array{text: string, html: bool}|null
+     * @return array{text: string, html: bool, entries?: list<EntryChunk>}|null
      */
     private function extract(BaseField $layoutElement, ElementInterface $element): ?array
     {
@@ -423,7 +421,7 @@ class FieldTranslator extends Component
             $entries = [];
             foreach ($chunks as $chunk) {
                 if ($chunk instanceof EntryChunk) {
-                    $html .= sprintf('<qt-entry i="%d"></qt-entry>', count($entries));
+                    $html .= EntryPlaceholders::placeholder(count($entries));
                     $entries[] = $chunk;
                 } else {
                     $html .= $chunk->rawHtml;
@@ -486,12 +484,6 @@ class FieldTranslator extends Component
             $ids[$i] = $copy->id;
         }
 
-        $html = preg_replace_callback('/<qt-entry\s+i="(\d+)"\s*>\s*<\/qt-entry>/i', function(array $m) use ($ids) {
-            $id = $ids[(int)$m[1]] ?? null;
-            return $id ? sprintf('<craft-entry data-entry-id="%d">&nbsp;</craft-entry>', $id) : '';
-        }, $html);
-
-        // DeepL keeps tags in place, but wraps a block-level placeholder in a paragraph now and then
-        return preg_replace('#<p>\s*(<craft-entry [^>]+>&nbsp;</craft-entry>)\s*</p>#i', '$1', $html);
+        return EntryPlaceholders::restore($html, $ids);
     }
 }

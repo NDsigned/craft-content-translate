@@ -9,7 +9,7 @@ class FakeProvider implements ProviderInterface
 {
     public function translate(array $texts, ?string $sourceLang, string $targetLang, bool $html): array
     {
-        return array_map(function (string $text) use ($targetLang, $html) {
+        return array_map(function(string $text) use ($targetLang, $html) {
             $tag = "[$targetLang] ";
             if ($html) {
                 // Tag the first text node so the markup stays valid.

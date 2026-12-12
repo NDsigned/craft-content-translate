@@ -3,12 +3,16 @@
 namespace quicktranslate\providers;
 
 use Craft;
+use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\RequestException;
 use yii\base\Exception;
 
 class DeepLProvider implements ProviderInterface
 {
-    public function __construct(private readonly string $apiKey)
+    /**
+     * @param ClientInterface|null $client Injected in tests; Craft's configured Guzzle client otherwise
+     */
+    public function __construct(private readonly string $apiKey, private readonly ?ClientInterface $client = null)
     {
     }
 
@@ -60,7 +64,7 @@ class DeepLProvider implements ProviderInterface
     {
         $host = $this->isFreeKey() ? 'https://api-free.deepl.com' : 'https://api.deepl.com';
         try {
-            $response = Craft::createGuzzleClient()->request($method, $host . $path, $options + [
+            $response = ($this->client ?? Craft::createGuzzleClient())->request($method, $host . $path, $options + [
                 'headers' => ['Authorization' => "DeepL-Auth-Key $this->apiKey"],
                 'timeout' => 30,
             ]);

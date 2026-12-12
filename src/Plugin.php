@@ -6,11 +6,11 @@ use Craft;
 use craft\base\Element;
 use craft\base\ElementInterface;
 use craft\base\Model;
+use craft\base\NestedElementInterface;
 use craft\base\Plugin as BasePlugin;
 use craft\events\DefineFieldActionsEvent;
 use craft\events\DefineHtmlEvent;
 use craft\events\DefineMenuItemsEvent;
-use craft\base\NestedElementInterface;
 use craft\fieldlayoutelements\BaseField;
 use craft\helpers\Cp;
 use craft\helpers\ElementHelper;
@@ -54,7 +54,7 @@ class Plugin extends BasePlugin
         Event::on(
             BaseField::class,
             BaseField::EVENT_DEFINE_ACTION_MENU_ITEMS,
-            function (DefineFieldActionsEvent $event) {
+            function(DefineFieldActionsEvent $event) {
                 /** @var BaseField $layoutElement */
                 $layoutElement = $event->sender;
                 $items = $this->menuItems($layoutElement, $event->element, $event->static);
@@ -68,7 +68,7 @@ class Plugin extends BasePlugin
         Event::on(
             Element::class,
             Element::EVENT_DEFINE_ADDITIONAL_BUTTONS,
-            function (DefineHtmlEvent $event) {
+            function(DefineHtmlEvent $event) {
                 /** @var ElementInterface $element */
                 $element = $event->sender;
                 $event->html .= $this->translateAllButton($element);
@@ -80,7 +80,7 @@ class Plugin extends BasePlugin
         Event::on(
             Element::class,
             Element::EVENT_DEFINE_ACTION_MENU_ITEMS,
-            function (DefineMenuItemsEvent $event) {
+            function(DefineMenuItemsEvent $event) {
                 /** @var ElementInterface $element */
                 $element = $event->sender;
                 if ($element instanceof NestedElementInterface && $element->getOwnerId()) {
@@ -92,7 +92,7 @@ class Plugin extends BasePlugin
             }
         );
 
-        Craft::$app->onInit(function () {
+        Craft::$app->onInit(function() {
             if (!Craft::$app->getUser()->getIsGuest() && !Craft::$app->getRequest()->getAcceptsJson()) {
                 Craft::$app->getView()->registerAssetBundle(EditorAsset::class);
             }
