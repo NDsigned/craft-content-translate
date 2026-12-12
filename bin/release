@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Prepares a release locally: dates the "## Unreleased" changelog section, commits it and creates the tag.
+# Pushes nothing. Usage: bin/release 1.0.0
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+version="${1:-}"
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta)\.[0-9]+|-RC[0-9]+)?$ ]] || { echo "Usage: bin/release 1.2.3" >&2; exit 1; }
+[[ "$(git branch --show-current)" == "main" ]] || { echo "Release from main." >&2; exit 1; }
+[[ -z "$(git status --porcelain)" ]] || { echo "Commit or stash your changes first." >&2; exit 1; }
+git rev-parse -q --verify "refs/tags/v$version" >/dev/null && { echo "Tag v$version already exists." >&2; exit 1; }
+grep -q '^## Unreleased$' CHANGELOG.md || { echo "CHANGELOG.md has no '## Unreleased' section." >&2; exit 1; }
+
+today="$(date +%Y-%m-%d)"
+sed -i.bak "s/^## Unreleased$/## $version - $today/" CHANGELOG.md && rm CHANGELOG.md.bak
+git commit -qam "Release $version"
+git tag -a "v$version" -m "Content Translate $version"
+
+echo "Prepared v$version ($today). Check it, then publish with:"
+echo "  git push origin main v$version"
